@@ -830,10 +830,168 @@ dialog input {
 .verses:after {
   content: "";
   display: block;
-  height: 42%;
+  height: 20%;
 }
 .plain {
   padding: 24px 0;
   white-space: pre-line;
   line-height: 1.6;
+}
+
+/* A single diffuse artwork layer keeps the glass in sync with the song. */
+.ambience {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: cover;
+  opacity: var(--wash);
+  filter: blur(70px) saturate(175%);
+  pointer-events: none;
+  z-index: -1;
+}
+.playing:has(.lyrics) .ambience {
+  opacity: calc(var(--wash) * 1.42);
+}
+nav,
+aside,
+header {
+  background: color-mix(in srgb, var(--frost) 78%, var(--clear));
+}
+nav,
+aside {
+  bottom: 0;
+  padding-bottom: calc(var(--bar) + 16px);
+}
+.playing main {
+  bottom: 0;
+  scroll-padding-bottom: var(--bar);
+}
+.playing .inner {
+  padding-bottom: calc(var(--bar) + 32px);
+}
+.app.playing {
+  --bar: 112px;
+}
+footer {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  bottom: 16px;
+  width: min(1024px, calc(100% - 48px));
+  height: 84px;
+  border-radius: 44px;
+  border: 1px solid var(--edge);
+  background: linear-gradient(var(--sheen), var(--clear)), var(--frost);
+  backdrop-filter: blur(32px) saturate(160%);
+  box-shadow: inset 0 1px var(--sheen);
+  padding: 0 24px;
+  gap: 20px;
+}
+.expanded nav {
+  background: var(--side);
+}
+.identity {
+  width: 31%;
+  gap: 8px;
+}
+.identity .cover {
+  width: 48px;
+  border-radius: 10px;
+}
+.identity .label {
+  margin-right: 4px;
+}
+.identity button[aria-pressed="true"] {
+  background: var(--selected);
+}
+.volume {
+  width: 24%;
+}
+.volume input {
+  max-width: 96px;
+}
+.progress input,
+.volume input {
+  accent-color: var(--text);
+}
+.controls .round {
+  background: var(--clear);
+  color: var(--text);
+}
+.controls .round svg {
+  width: 24px;
+  height: 24px;
+}
+.controls .round:hover {
+  background: var(--hover);
+}
+.verses button {
+  color: color-mix(in srgb, var(--text) 72%, var(--clear));
+}
+.verses button[aria-current="true"],
+.verses button:hover {
+  color: var(--text);
+}
+.verses button[aria-current="true"] {
+  font-weight: 780;
+}
+@media (max-width: 900px) {
+  .volume {
+    width: auto;
+  }
+  .identity {
+    width: 39%;
+  }
+  footer {
+    gap: 8px;
+    padding-inline: 16px;
+    width: calc(100% - 24px);
+  }
+}
+@media (max-width: 700px) {
+  .app.playing {
+    --bar: 144px;
+  }
+  footer {
+    display: block;
+    height: 124px;
+    bottom: 8px;
+    padding: 8px 16px;
+    border-radius: 28px;
+  }
+  .identity {
+    width: 100%;
+  }
+  .identity .cover {
+    width: 40px;
+  }
+  .volume {
+    display: none;
+  }
+  .transport {
+    margin: auto;
+  }
+  .lyrics {
+    padding-top: 8px;
+  }
+  .lineTools {
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ambience {
+    display: none;
+  }
+  footer,
+  nav,
+  aside,
+  header {
+    background: var(--side);
+    backdrop-filter: none;
+  }
+}
+
+.verses:after {
+  height: 50%;
 }

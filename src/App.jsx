@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "preact/hooks";
 import { track, mergeTracks, picks, suggestions, search, fromLink } from "./catalog.js";
 import { session, video, currentId, currentTrack, nextState, inAd } from "./player.js";
-import { Button, Icon, Cover, Label } from "./ui.jsx";
+import { art, Button, Icon, Cover, Label } from "./ui.jsx";
 import { Lyrics } from "./Lyrics.jsx";
 import { Transport } from "./Transport.jsx";
 
@@ -459,6 +459,7 @@ export function App({ initial, exit }) {
       data-theme={theme}
       onKeyDown={(e) => e.stopPropagation()}
     >
+      <img class="ambience" alt="" src={art(song || featured)} />
       <nav>
         <div class="brand">
           <Icon name="AudioLines" size={31} />

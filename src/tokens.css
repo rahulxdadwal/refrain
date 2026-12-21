@@ -49,3 +49,17 @@
   --accent: #c91740;
   --focus: #bc113b;
 }
+.app {
+  --frost: rgb(24 24 29 / 64%);
+  --edge: rgb(255 255 255 / 21%);
+  --sheen: rgb(255 255 255 / 10%);
+  --wash: 0.22;
+  --sub: #cbcbd2;
+}
+.app[data-theme="light"] {
+  --frost: rgb(255 255 255 / 68%);
+  --edge: rgb(255 255 255 / 70%);
+  --sheen: rgb(255 255 255 / 40%);
+  --wash: 0.15;
+  --sub: #50505c;
+}
