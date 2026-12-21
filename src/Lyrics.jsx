@@ -88,7 +88,8 @@ function TimedLines({ lines, song }) {
 }
 
 export function Lyrics({ song, close }) {
-  const { track_name, artist_name } = lookupTerms(song);
+  const [manual, correct] = useState(null);
+  const { track_name, artist_name } = manual ?? lookupTerms(song);
   const [attempt, retry] = useState(0);
   const [result, set] = useState();
   useEffect(() => {
@@ -132,6 +133,38 @@ export function Lyrics({ song, close }) {
                   ? "Instrumental track"
                   : "No matching lyrics for this video."}
           </p>
+          {result === null && (
+            <form
+              class="lyricSearch"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const fields = new FormData(event.currentTarget);
+                correct({
+                  track_name: fields.get("title").trim(),
+                  artist_name: fields.get("artist").trim(),
+                });
+                retry(attempt + 1);
+              }}
+            >
+              <input
+                name="title"
+                required
+                aria-label="Song title"
+                placeholder="Song title"
+                defaultValue={track_name}
+              />
+              <input
+                name="artist"
+                required
+                aria-label="Artist"
+                placeholder="Artist"
+                defaultValue={artist_name === "YouTube" ? "" : artist_name}
+              />
+              <button type="submit" class="primary">
+                Search lyrics
+              </button>
+            </form>
+          )}
           {result?.error && <Button onClick={() => retry(attempt + 1)}>Retry</Button>}
         </div>
       )}

@@ -130,6 +130,10 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await page.waitForURL("**/watch?v=TUVcZfQe-Kw");
     assert.equal(await original.evaluate((v) => v === document.querySelector("video")), true);
     await app.getByText("No matching lyrics for this video.").waitFor();
+    await app.getByLabel("Song title").fill("Starboy");
+    await app.getByLabel("Artist", { exact: true }).fill("The Weeknd");
+    await button("Search lyrics").click();
+    await button("Opening line").waitFor();
     await button("Close lyrics").click();
     await button("Next").click();
     await page.waitForURL("**/watch?v=H5v3kku4y6Q");

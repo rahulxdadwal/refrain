@@ -1004,3 +1004,19 @@ footer {
     backdrop-filter: none;
   }
 }
+.lyricStatus {
+  max-width: 100%;
+  overflow: auto;
+}
+.lyricSearch {
+  display: grid;
+  gap: 8px;
+  margin: 16px auto 0;
+  max-width: 320px;
+}
+.lyricSearch input {
+  min-width: 0;
+  padding: 12px;
+  background: var(--surface);
+  border-radius: 8px;
+}
