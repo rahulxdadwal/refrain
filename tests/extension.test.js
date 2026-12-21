@@ -131,14 +131,31 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
       await page.mouse.move(x + width / 2 + delta, y + height / 2, { steps: 8 });
       await page.mouse.up();
     }
+    const dimensions = () =>
+      page.locator("#player-container").evaluate((el) => [el.clientWidth, el.clientHeight]);
+    const playerSize = await dimensions();
+    assert.ok(playerSize.every((size) => size > 0));
     await drag(left, -215);
     await drag(right, 335);
     await button("Restore panels").waitFor();
     const lyrics = app.locator(".lyrics");
     assert.equal((await lyrics.boundingBox()).width, page.viewportSize().width);
     assert.equal(await page.locator("video").isVisible(), false);
+    // The hidden native player must still have a usable layout for YouTube.
+    assert.deepEqual(await dimensions(), playerSize);
+    // Simulate stale dimensions written by the host during a track change.
+    await page.locator("#movie_player").evaluate((player) => {
+      const bar = document.createElement("div");
+      bar.className = "ytp-chrome-bottom";
+      bar.style.cssText = "position:absolute;bottom:0;width:100px;height:40px";
+      bar.innerHTML = '<div class="ytp-progress-bar-container" style="width:100px"></div>';
+      player.append(bar);
+    });
     await drag(right, -350);
     await drag(left, 220);
+    const bar = page.locator(".ytp-chrome-bottom");
+    assert.equal(await bar.evaluate((el) => el.offsetWidth), playerSize[0] - 24);
+    assert.equal(await bar.evaluate((el) => el.firstChild.offsetWidth), playerSize[0] - 24);
     assert.equal(await page.locator("video").isVisible(), true);
     assert.equal(await left.getAttribute("aria-valuenow"), "100");
     await left.press("ArrowLeft");
@@ -159,8 +176,10 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
       await page.setViewportSize({ width, height: 840 });
       await button("Expand lyrics").click();
       assert.equal((await lyrics.boundingBox()).width, width);
+      const beforeCover = await dimensions();
       await toggle.locator(".cover").click();
       await album.waitFor();
+      assert.deepEqual(await dimensions(), beforeCover);
       assert.equal(await toggle.getAttribute("aria-expanded"), "true");
       assert.ok(await toggle.locator(".cover").isVisible());
       assert.equal(await album.locator("strong").innerText(), "Starboy");
@@ -297,6 +316,7 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     assert.ok(await app.locator("header input").evaluate((el) => el.matches(":focus")));
     await button("Back to YouTube").click();
     await page.locator("html:not([data-refrain])").waitFor({ state: "attached" });
+    assert.equal(await bar.evaluate((el) => getComputedStyle(el).width), "100px");
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
