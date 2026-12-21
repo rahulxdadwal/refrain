@@ -1,5 +1,7 @@
+import { resolveCredits } from "./catalog.js";
 // YouTube video titles frequently include credits that aren't part of the song name.
-export function lookupTerms(song) {
+export function lookupTerms(input) {
+  const song = resolveCredits(input);
   const primary = (value) => value.replace(/\s+(?:ft\.?|feat\.?|featuring)\s+.*/i, "").trim();
   // Label uploads often place the performer between the format and producer credits.
   const credit = song.title.match(
@@ -55,13 +57,25 @@ export function chooseLyrics(hits, terms, duration) {
 
 export async function fetchLyrics(terms, duration, signal) {
   if (!terms.track_name || !terms.artist_name || terms.artist_name === "YouTube") return null;
-  const response = await fetch("https://lrclib.net/api/search?" + new URLSearchParams(terms), {
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
-  });
-  if (!response.ok) throw Error("Lyrics unavailable");
-  const hit = chooseLyrics(await response.json(), terms, duration);
+  async function search(params) {
+    const response = await fetch("https://lrclib.net/api/search?" + new URLSearchParams(params), {
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+    });
+    if (!response.ok) throw Error("Lyrics unavailable");
+    return chooseLyrics(await response.json(), terms, duration);
+  }
+  let hit = await search(terms);
+  // LRCLIB's fielded and free-text indexes can return different recordings.
+  if (!hit?.syncedLyrics && !hit?.instrumental) {
+    try {
+      const alternative = await search({ q: terms.track_name + " " + terms.artist_name });
+      if (alternative?.syncedLyrics || !hit) hit = alternative;
+    } catch (error) {
+      if (!hit || signal.aborted) throw error;
+    }
+  }
   if (!hit) return null;
   const lines = parseLyrics(hit.syncedLyrics || "");
   return { lines, plain: hit.plainLyrics, instrumental: hit.instrumental };

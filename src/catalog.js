@@ -16,6 +16,22 @@ export function fromLink(input) {
   }
 }
 
+// Some label uploads use "Song - Lyrical (version) | Singer | ..."
+// instead of "Artist - Song". Also repair entries saved by older builds.
+export function resolveCredits(song) {
+  const [format, singer] = song.title.split("|").map((part) => part.trim());
+  if (
+    !/^(?:official\s+)?(?:lyrical|lyrics?|lyric video|music video|audio|video song|video)\b/i.test(
+      format,
+    ) ||
+    !singer ||
+    !song.artist ||
+    song.artist === "YouTube"
+  )
+    return song;
+  return { ...song, title: song.artist, artist: singer };
+}
+
 export function track(id, rawTitle, channel = "", duration = "") {
   let title =
     rawTitle
@@ -33,7 +49,7 @@ export function track(id, rawTitle, channel = "", duration = "") {
     artist = split[1];
     title = split[2];
   }
-  return { id, title, artist: artist || "YouTube", duration };
+  return resolveCredits({ id, title, artist: artist || "YouTube", duration });
 }
 
 export function mergeTracks(...lists) {

@@ -33,3 +33,33 @@ test("use inline artist credits instead of the label for official audio uploads"
     "North",
   );
 });
+
+import { track } from "../src/catalog.js";
+import { fetchLyrics } from "../src/lyrics.js";
+test("lyrical uploads and saved entries recover song and performer", () => {
+  const title = "Lyrical ((Jhankar)) | Atif Aslam | Shreya Ghoshal | Vivek Oberoi | Prince";
+  const terms = { track_name: "Tere Liye", artist_name: "Atif Aslam" };
+  const song = track("rs5gAjNytAo", "Tere Liye - " + title, "Tips");
+  assert.equal(song.title, "Tere Liye");
+  assert.deepEqual(lookupTerms(song), terms);
+  assert.deepEqual(lookupTerms({ title, artist: "Tere Liye" }), terms);
+});
+test("retry fielded results with free text but keep artist validation", async (t) => {
+  const hit = { trackName: "Waves", artistName: "North", plainLyrics: "Example", duration: 100 };
+  t.mock.method(globalThis, "fetch", async (url) =>
+    Response.json(
+      new URL(url).searchParams.has("q")
+        ? [
+            { ...hit, artistName: "Other", syncedLyrics: "[00:00]Incorrect" },
+            { ...hit, syncedLyrics: "[00:01]Example" },
+          ]
+        : [hit],
+    ),
+  );
+  const match = await fetchLyrics(
+    { track_name: "Waves", artist_name: "North" },
+    100,
+    new AbortController().signal,
+  );
+  assert.equal(match.lines[0].time, 1);
+});
