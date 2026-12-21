@@ -216,7 +216,7 @@ export function App({ initial, exit }) {
   useEffect(() => {
     if (!moving.current) session(state).catch(() => notice("Could not save this queue."));
   }, [state]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKey = (e) => {
       if (e.composedPath()[0]?.getAttribute?.("role") === "separator" && e.key === " ") return;
       if (
