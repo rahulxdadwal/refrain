@@ -92,7 +92,7 @@ export function App({ initial, exit }) {
     input = useRef(),
     timer = useRef(),
     request = useRef(),
-    moving = useRef(false);
+    moving = useRef(null);
   function notice(text) {
     clearTimeout(timer.current);
     say(text);
@@ -129,11 +129,20 @@ export function App({ initial, exit }) {
         }));
     }
     chrome.storage.onChanged.addListener(sync);
+    return () => {
+      chrome.storage.onChanged.removeListener(sync);
+      request.current?.abort();
+      clearTimeout(timer.current);
+      moving.current?.abort();
+    };
+  }, []);
+  useEffect(() => {
     function refresh() {
       const items = suggestions().filter((t) => t.id !== currentId());
       if (items.length) recommend(items);
     }
     function navigated() {
+      if (moving.current) return;
       if (currentId() !== song?.id && (currentId() || song)) change({ song: currentTrack() });
       refresh();
     }
@@ -141,10 +150,7 @@ export function App({ initial, exit }) {
     document.addEventListener("yt-navigate-finish", navigated);
     return () => {
       timers.forEach(clearTimeout);
-      chrome.storage.onChanged.removeListener(sync);
       document.removeEventListener("yt-navigate-finish", navigated);
-      request.current?.abort();
-      clearTimeout(timer.current);
     };
   }, [song?.id]);
   useEffect(() => {
@@ -182,21 +188,26 @@ export function App({ initial, exit }) {
   }, [modal, song]);
   useEffect(() => {
     if (!lib || !song) return;
-    let recorded = false;
+    const id = setInterval(check, 800);
     function check() {
       const v = video();
-      if (!v || inAd() || v.paused || v.currentTime < 0.1 || currentId() !== song.id) return;
+      if (
+        moving.current ||
+        !v ||
+        inAd() ||
+        v.paused ||
+        v.currentTime < 0.1 ||
+        currentId() !== song.id
+      )
+        return;
       const actual = currentTrack();
       const item =
         actual && actual.title !== "YouTube" && !actual.title.startsWith("(") ? actual : song;
-      if (!recorded) {
-        recorded = true;
-        if (item.title !== song.title || item.artist !== song.artist) change({ song: item });
-        save({ recent: mergeTracks([item], lib.recent).slice(0, 100) });
-      }
+      clearInterval(id);
+      if (item.title !== song.title || item.artist !== song.artist) change({ song: item });
+      save({ recent: mergeTracks([item], lib.recent).slice(0, 100) });
     }
     check();
-    const id = setInterval(check, 800);
     return () => clearInterval(id);
   }, [!!lib, song?.id]);
   useEffect(() => {
@@ -218,8 +229,8 @@ export function App({ initial, exit }) {
       clearTimeout(id);
     };
   }, [state]);
-  async function play(item, list = [], back = false) {
-    if (moving.current) return;
+  function play(item, list = [], back = false) {
+    moving.current?.abort();
     let future = without(mergeTracks(queue, list), item);
     if (back) future = mergeTracks([song], future);
     const target = nextState(state, item, future);
@@ -234,14 +245,40 @@ export function App({ initial, exit }) {
       set(target);
       return;
     }
-    moving.current = true;
-    try {
-      await session(target);
-      location.assign("/watch?v=" + item.id);
-    } catch {
-      moving.current = false;
-      notice("Could not open this video. Try again.");
-    }
+    const transition = new AbortController();
+    moving.current = transition;
+    const { signal } = transition;
+    signal.addEventListener(
+      "abort",
+      () => {
+        moving.current = null;
+      },
+      { once: true },
+    );
+    unavailable(false);
+    set(target);
+
+    // Keep the document and live player. Persist concurrently with navigation.
+    const saved = session(target).catch(() => notice("Could not save this queue."));
+    const fallback = async () => {
+      await saved;
+      if (!signal.aborted) location.assign("/watch?v=" + item.id);
+    };
+    const finish = () => {
+      if (currentId() !== item.id) return;
+      transition.abort();
+      change({ song: item });
+    };
+    document.addEventListener("yt-navigate-finish", finish, { signal });
+    const timeout = setTimeout(() => {
+      if (currentId() === item.id) finish();
+      else fallback();
+    }, 2500);
+    signal.addEventListener("abort", () => clearTimeout(timeout), { once: true });
+    const unsupported = document.dispatchEvent(
+      new CustomEvent("refrain:watch", { detail: item.id, cancelable: true }),
+    );
+    if (unsupported) fallback();
   }
   function next() {
     if (queue.length) play(queue[0]);

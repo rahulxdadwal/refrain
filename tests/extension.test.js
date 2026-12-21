@@ -60,8 +60,21 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await button("Play").click();
     await page.waitForURL("**/watch?v=34Na4j8AVgA");
     await app.locator("footer").waitFor();
+    // First click used the document fallback. Simulate the live desktop router
+    // for subsequent transitions and verify the existing player survives.
+    const original = await page.locator("video").elementHandle();
+    await page.evaluate(() => {
+      document.querySelector("ytd-app").handleNavigate = ({ command }) => {
+        history.pushState({}, "", command.commandMetadata.webCommandMetadata.url);
+        document.dispatchEvent(new Event("yt-navigate-finish"));
+      };
+    });
     await page.locator("video").evaluate((v) => v.dispatchEvent(new Event("ended")));
     await page.waitForURL("**/watch?v=TUVcZfQe-Kw");
+    assert.equal(await original.evaluate((v) => v === document.querySelector("video")), true);
+    await button("Next").click();
+    await page.waitForURL("**/watch?v=H5v3kku4y6Q");
+    assert.equal(await original.evaluate((v) => v === document.querySelector("video")), true);
     await button("Edit queue").click();
     await button("Move down").first().click();
     await button("Back to YouTube").click();

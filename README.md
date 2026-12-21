@@ -16,7 +16,7 @@ After rebuilding, click **Reload** on the extension card and refresh YouTube.
 - Press **⌘ K** or **Ctrl K** to search regular YouTube or paste a watch or youtu.be link. Press **Space** outside text fields and buttons to play or pause.
 - The opening selection is curated. **From YouTube** shows suggestions available on the underlying page, which can include non-music videos. The local library adds favourites, playlists and the last 100 distinct videos played in music mode.
 - Use the three-dot menu to save a video or add it to the queue. Open **Queue** to reorder or remove tracks. Selecting a shelf track also adds the remaining shelf tracks after existing queue items.
-- Track changes load the next YouTube watch page and may include a pause. The browser may require a click on the native player to start playback. YouTube can continue autoplay when the queue runs out.
+- Track changes use YouTube’s in-page navigation. If it is unavailable, Refrain opens the watch page normally. Buffering can still cause a pause. The browser may require a click on the native player to start playback. YouTube can continue autoplay when the queue runs out.
 
 ## Privacy and limitations
 
