@@ -1,0 +1,31 @@
+# Refrain
+
+A personal music mode for **www.youtube.com** on desktop Chrome and Brave. It keeps the YouTube player on screen while you browse a music library, run searches and edit your queue. No server, API key or paid service is required to run the extension.
+
+## Install
+
+1. From a source checkout, install Node.js 22 or newer and run `npm ci && npm run build`. Skip this step if you already have the built `dist` folder.
+2. Open `chrome://extensions` or `brave://extensions` and enable **Developer mode**.
+3. Click **Load unpacked** and choose the folder containing the built `manifest.json` and `music.js` (locally, `dist`). Keep that folder in place.
+4. Refresh any open YouTube tabs. Click **Music mode** in the YouTube header or use the Refrain toolbar action. Choose **Back to YouTube** to leave the mode.
+
+After rebuilding, click **Reload** on the extension card and refresh YouTube.
+
+## Listening
+
+- Press **⌘ K** or **Ctrl K** to search regular YouTube or paste a watch or youtu.be link. Press **Space** outside text fields and buttons to play or pause.
+- The opening selection is curated. **From YouTube** shows suggestions available on the underlying page, which can include non-music videos. The local library adds favourites, playlists and the last 100 distinct videos played in music mode.
+- Use the three-dot menu to save a video or add it to the queue. Open **Queue** to reorder or remove tracks. Selecting a shelf track also adds the remaining shelf tracks after existing queue items.
+- Track changes load the next YouTube watch page and may include a pause. The browser may require a click on the native player to start playback. YouTube can continue autoplay when the queue runs out.
+
+## Privacy and limitations
+
+The content script runs only on https://www.youtube.com/. Search requests go directly to YouTube and artwork loads from YouTube's thumbnail service. Existing YouTube account and watch history settings apply. No analytics or external backend. Local library data and theme are shared across tabs and YouTube accounts in the same browser profile. The tab queue and current search live in extension session storage. Removing the extension deletes local data.
+
+This is an independent browser customization. It does not block ads, extract audio, download music or provide Premium entitlements. Playback depends on YouTube and the browser. Page changes can break search parsing, video positioning or suggestions. If a video needs sign-in, consent or age verification, return to YouTube to complete that step.
+
+## Development
+
+Run `npx playwright install chromium` once or set `CHROME_PATH` to a Chrome for Testing executable. Run `npm test` to rebuild and execute unit and isolated extension tests. Tests use a local fixture and a disposable browser profile. Live playback requires a separate smoke test on YouTube.
+
+The Manifest V3 content script uses Preact and Lucide icons. esbuild bundles all executable code locally.
