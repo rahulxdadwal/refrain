@@ -1,0 +1,51 @@
+/* Hallmark · shape: app screen · genre: atmospheric · theme: custom
+ * idea: A record shelf with the live YouTube player beside it · vibe: quiet dark macOS music room
+ * paper: oklch(18% 0.005 275) · accent: oklch(72% .19 15) · display: system-ui · body: system-ui
+ * nav: library rail · signature: artwork-led listening shelf · states: empty, loading, error, playing
+ * axes: dark/grotesk-heavy/warm · posture: restrained · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H4 E4 S4 R4 V4 · weakest: R, collapsed the playback rail for narrow windows */
+:host {
+  all: initial;
+  --font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --white: #fdfcfd;
+  --ink: #19191d;
+  --hot: #cc1844;
+  --veil: #0009;
+  --glass: #18181a99;
+  --shade:
+    linear-gradient(90deg, #13090fe8, #110b124a 53%, transparent),
+    linear-gradient(0deg, #130c144d, transparent 65%);
+  --clear: transparent;
+  --focus: #ff5879;
+}
+.app {
+  color-scheme: dark;
+  --paper: #141416;
+  --side: #1c1c1f;
+  --surface: #28282d;
+  --line: #ffffff16;
+  --hover: #ffffff0f;
+  --text: #faf9fb;
+  --sub: #afafb8;
+  --accent: #ff6281;
+  --selected: #ff557821;
+  --rail: 222px;
+  --space: clamp(24px, 3.6vw, 64px);
+  --bar: 0px;
+  --panel: 0px;
+  --head: 68px;
+  --top: 0px;
+}
+.app[data-theme="light"] {
+  color-scheme: light;
+  --paper: #fdfcfd;
+  --side: #f4f4f7;
+  --surface: #eaeaee;
+  --text: #202024;
+  --sub: #606069;
+  --line: #14141919;
+  --hover: #1414190b;
+  --selected: #da004612;
+  --accent: #c91740;
+  --focus: #bc113b;
+}

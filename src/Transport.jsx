@@ -1,0 +1,133 @@
+import { useEffect, useState } from "preact/hooks";
+import { Button, Cover, Label } from "./ui.jsx";
+import { video, inAd, clock } from "./player.js";
+
+export function Transport({
+  song,
+  prev,
+  next,
+  repeat,
+  cycle,
+  shuffle,
+  mix,
+  favorite,
+  like,
+  notice,
+  queue,
+  showQueue,
+}) {
+  const [status, set] = useState({});
+  useEffect(() => {
+    function update() {
+      const v = video();
+      set({
+        playing: v && !v.paused,
+        time: v?.currentTime || 0,
+        length: Number.isFinite(v?.duration) ? v.duration : 0,
+        ad: inAd(),
+        volume: v?.muted ? 0 : (v?.volume ?? 1),
+        ready: !!v,
+      });
+    }
+    update();
+    const timer = setInterval(update, 350);
+    return () => clearInterval(timer);
+  }, []);
+  const { playing, time, length, ad, volume, ready } = status;
+  function play() {
+    if (!video()) return;
+    if (playing) video().pause();
+    else
+      video()
+        .play()
+        .catch(() => notice("Press play in the YouTube player."));
+  }
+  return (
+    <footer>
+      <div class="identity">
+        <Cover song={song} />
+        <Label song={song} />
+        <Button
+          icon="Heart"
+          label={favorite ? "Remove from favourites" : "Add to favourites"}
+          class={favorite ? "accent" : ""}
+          filled={favorite}
+          onClick={like}
+        />
+      </div>
+      <div class="transport">
+        <div class="controls">
+          <Button
+            icon="Shuffle"
+            label="Shuffle queue"
+            aria-pressed={shuffle}
+            onClick={mix}
+            disabled={!queue.length}
+          />
+          <Button icon="SkipBack" label="Previous" filled onClick={prev} disabled={ad} />
+          <Button
+            icon={playing ? "Pause" : "Play"}
+            label={playing ? "Pause" : "Play"}
+            class="round"
+            filled
+            onClick={play}
+            disabled={!ready}
+          />
+          <Button
+            icon="SkipForward"
+            label="Next"
+            filled
+            onClick={next}
+            disabled={!queue.length || ad}
+          />
+          <Button icon="Repeat1" label="Repeat track" aria-pressed={repeat} onClick={cycle} />
+        </div>
+        <div class="progress">
+          <span>{clock(time)}</span>
+          <input
+            type="range"
+            min="0"
+            max={length || 1}
+            value={time || 0}
+            aria-label="Seek"
+            disabled={ad || !length}
+            onInput={(e) => {
+              if (video() && !inAd()) video().currentTime = +e.target.value;
+            }}
+          />
+          <span>{clock(length)}</span>
+        </div>
+      </div>
+      <div class="volume">
+        <Button
+          icon={volume ? "Volume2" : "VolumeX"}
+          label={volume ? "Mute" : "Unmute"}
+          disabled={!ready}
+          onClick={() => {
+            const v = video();
+            if (!v) return;
+            v.muted = !!volume;
+            if (!v.volume) v.volume = 0.6;
+          }}
+        />
+        <input
+          aria-label="Volume"
+          type="range"
+          min="0"
+          max="1"
+          step=".01"
+          value={volume ?? 1}
+          onInput={(e) => {
+            const v = video();
+            if (v) {
+              v.volume = +e.target.value;
+              v.muted = false;
+            }
+          }}
+          disabled={!ready}
+        />
+        <Button icon="ListMusic" label="Open queue" onClick={showQueue} />
+      </div>
+    </footer>
+  );
+}
