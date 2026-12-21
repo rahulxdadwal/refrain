@@ -1,0 +1,54 @@
+import { fromLink, track } from "./catalog.js";
+
+export const session = async (state) => {
+  const reply = await chrome.runtime.sendMessage(
+    state ? { type: "save", state } : { type: "read" },
+  );
+  if (reply?.error) throw Error("Session unavailable");
+  return reply?.value;
+};
+
+export const video = () => document.querySelector("#movie_player video.html5-main-video");
+export const inAd = () => document.querySelector("#movie_player")?.classList.contains("ad-showing");
+export const currentId = () => fromLink(location.href);
+export function currentTrack() {
+  const id = currentId();
+  const name = document
+    .querySelector("ytd-watch-metadata h1 yt-formatted-string, #above-the-fold #title h1")
+    ?.textContent.trim();
+  const by = document.querySelector("ytd-watch-metadata #owner #channel-name a")?.textContent;
+  return id ? track(id, name || document.title.replace(/ - YouTube.*$/, ""), by) : null;
+}
+
+export function clock(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const n = Math.floor(seconds);
+  return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+}
+
+export function nextState(state, song, queue) {
+  const past =
+    state.song && state.song.id !== song.id ? [...state.past, state.song].slice(-50) : state.past;
+  return { ...state, past, song, queue: queue.filter((t) => t.id !== song.id) };
+}
+
+// Keep YouTube's own player in its original DOM. Restore normal layout on exit.
+export const pageStyles = `
+html[data-refrain] {overflow:clip!important;--refrain-video:clamp(300px,26vw,450px)}
+html[data-refrain] ytd-app {visibility:hidden!important}
+html[data-refrain] #masthead-container,html[data-refrain] #guide {display:none!important}
+html[data-refrain] ytd-watch-flexy:not([hidden]) #player-container:has(#movie_player) {
+ visibility:visible!important; position:fixed!important; z-index:2100000001!important;
+ left:auto!important; right:24px!important; top:84px!important;
+ width:var(--refrain-video)!important; height:calc(var(--refrain-video) * 9 / 16)!important;
+ border-radius:12px!important; overflow:clip!important;
+}
+html[data-refrain] #movie_player {visibility:visible!important}
+html[data-refrain] ytd-popup-container,html[data-refrain] tp-yt-paper-dialog {visibility:visible!important;z-index:2100000002!important}
+@media(max-width:900px) {
+ html[data-refrain]{--refrain-video:min(90vw,34vh,398px)}
+ html[data-refrain] ytd-watch-flexy:not([hidden]) #player-container:has(#movie_player) {
+  top:66px!important; right:calc(50% - var(--refrain-video) / 2)!important;
+ }
+}
+`;

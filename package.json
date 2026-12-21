@@ -12,5 +12,8 @@
     "lucide": "1.94.0",
     "playwright": "1.66.1",
     "prettier": "3.10.3"
+  },
+  "dependencies": {
+    "preact": "11.3.0"
   }
 }
