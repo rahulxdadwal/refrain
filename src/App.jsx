@@ -119,14 +119,13 @@ export function App({ initial, exit }) {
   const queueWidth = coverOpen ? 0 : savedQueueWidth;
   const trackToggle = useRef(null);
   const queueList = useRef(null);
-  const nowTrack = useRef(null);
   const coverOrigin = useRef(null);
   function closeCover() {
     setCoverOpen(false);
-    (coverOrigin.current === "panel" && nowTrack.current?.offsetWidth
-      ? nowTrack.current
-      : trackToggle.current
-    )?.focus();
+    // The player panel is inert until the cover has been dismissed.
+    if (coverOrigin.current?.offsetWidth) {
+      requestAnimationFrame(() => coverOrigin.current?.focus());
+    } else trackToggle.current?.focus();
   }
   const [compact, setCompact] = useState(() => matchMedia("(max-width: 1100px)").matches);
   useEffect(() => {
@@ -807,11 +806,10 @@ export function App({ initial, exit }) {
             <div class="now">
               <button
                 type="button"
-                ref={nowTrack}
                 class="nowTrack"
                 aria-label={"Open Now Playing for " + song.title}
-                onClick={() => {
-                  coverOrigin.current = "panel";
+                onClick={(event) => {
+                  coverOrigin.current = event.currentTarget;
                   setCoverOpen(true);
                 }}
               >
@@ -871,7 +869,7 @@ export function App({ initial, exit }) {
             trackToggle={trackToggle}
             coverOpen={coverOpen}
             toggleCover={() => {
-              coverOrigin.current = "footer";
+              coverOrigin.current = null;
               expand(false);
               setCoverOpen(!coverOpen);
             }}
