@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { copyFile, mkdir } from "node:fs/promises";
+import { copyFile, cp, mkdir } from "node:fs/promises";
 
 await mkdir("dist", { recursive: true });
 await build({
@@ -14,3 +14,5 @@ await build({
 });
 await copyFile("manifest.json", "dist/manifest.json");
 await copyFile("node_modules/lucide/LICENSE", "dist/LUCIDE-LICENSE.txt");
+await copyFile("node_modules/preact/LICENSE", "dist/PREACT-LICENSE.txt");
+await cp("icons", "dist/icons", { recursive: true });

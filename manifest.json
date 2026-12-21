@@ -4,13 +4,23 @@
   "description": "Turn a regular YouTube tab into a personal music library and listening queue.",
   "version": "0.1.0",
   "permissions": ["storage"],
-  "background": { "service_worker": "worker.js" },
-  "action": { "default_title": "Toggle Refrain music mode" },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "Toggle Refrain music mode"
+  },
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*"],
       "js": ["music.js"],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
 }
