@@ -1096,3 +1096,44 @@ footer {
     display: none;
   }
 }
+
+.trackToggle {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+}
+.album {
+  position: absolute;
+  inset: 0 auto var(--bar) 0;
+  width: 44%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  --art-size: min(32vw, 52vh, 440px);
+}
+.album button,
+.album .label {
+  flex: none;
+  width: var(--art-size);
+}
+.album .cover {
+  width: 100%;
+  border-radius: 16px;
+  box-shadow: 0 16px 48px -12px var(--veil);
+}
+.album .cover img[src*="maxresdefault"] {
+  height: 100%;
+  top: 0;
+}
+.album strong {
+  font-size: clamp(20px, 1.8vw, 28px);
+}
+.album small {
+  font-size: 17px;
+}
+.app:has(.album) .lyrics {
+  left: 44%;
+  padding-inline: 0 6vw;
+}

@@ -17,6 +17,9 @@ export function Transport({
   showQueue,
   lyrics,
   toggleLyrics,
+  trackToggle,
+  coverOpen,
+  toggleCover,
 }) {
   const [status, set] = useState({});
   useEffect(() => {
@@ -47,8 +50,17 @@ export function Transport({
   return (
     <footer>
       <div class="identity">
-        <Cover song={song} />
-        <Label song={song} />
+        <button
+          type="button"
+          ref={trackToggle}
+          class="trackToggle"
+          aria-label={(coverOpen ? "Collapse " : "Expand ") + song.title + " by " + song.artist}
+          aria-expanded={coverOpen}
+          onClick={toggleCover}
+        >
+          <Cover song={song} />
+          <Label song={song} />
+        </button>
         <Button
           icon="MessageSquareQuote"
           label="Lyrics"

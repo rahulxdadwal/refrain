@@ -143,12 +143,18 @@ export function Lyrics({ song, close, wide, toggleWide }) {
       <div class="group">
         <h2>Lyrics</h2>
         <small>LRCLIB</small>
+        {toggleWide && (
+          <Button
+            icon={wide ? "FoldHorizontal" : "UnfoldHorizontal"}
+            label={wide ? "Restore panels" : "Expand lyrics"}
+            onClick={toggleWide}
+          />
+        )}
         <Button
-          icon={wide ? "FoldHorizontal" : "UnfoldHorizontal"}
-          label={wide ? "Restore panels" : "Expand lyrics"}
-          onClick={toggleWide}
+          label={toggleWide ? "Close lyrics" : "Close Now Playing"}
+          icon="X"
+          onClick={close}
         />
-        <Button label="Close lyrics" icon="X" onClick={close} />
       </div>
       {result?.lines?.length ? (
         <TimedLines song={song} lines={result.lines} />

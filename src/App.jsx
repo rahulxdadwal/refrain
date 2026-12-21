@@ -102,9 +102,18 @@ export function App({ initial, exit }) {
     }
   }
   const [lyrics, showLyrics] = useState(false);
-  const [libraryWidth, setLibraryWidth] = useState(100);
-  const [queueWidth, setQueueWidth] = useState(100);
-  const reading = !!song && lyrics;
+  const [coverOpen, setCoverOpen] = useState(false);
+  const [savedLibraryWidth, setLibraryWidth] = useState(100);
+  const [savedQueueWidth, setQueueWidth] = useState(100);
+  const reading = !!song && (lyrics || coverOpen);
+  // Temporarily fold both panels without losing the user's split positions.
+  const libraryWidth = coverOpen ? 0 : savedLibraryWidth;
+  const queueWidth = coverOpen ? 0 : savedQueueWidth;
+  const trackToggle = useRef(null);
+  function closeCover() {
+    setCoverOpen(false);
+    trackToggle.current?.focus();
+  }
   const [compact, setCompact] = useState(() => matchMedia("(max-width: 1100px)").matches);
   useEffect(() => {
     const query = matchMedia("(max-width: 1100px)");
@@ -157,6 +166,7 @@ export function App({ initial, exit }) {
       .catch(() => notice("Could not save changes. Check extension storage."));
   }
   function visit(name) {
+    setCoverOpen(false);
     showLyrics(false);
     expand(false);
     dialog(null);
@@ -225,6 +235,11 @@ export function App({ initial, exit }) {
         else video().pause();
         return;
       }
+      if (e.key === "Escape" && !modal && coverOpen) {
+        e.stopImmediatePropagation();
+        closeCover();
+        return;
+      }
       if (e.key === "Escape" && !modal && document.fullscreenElement === document.documentElement) {
         e.stopImmediatePropagation();
         document.exitFullscreen().catch(() => {});
@@ -238,6 +253,7 @@ export function App({ initial, exit }) {
       if ((e.metaKey || e.ctrlKey) && e.key === "k" && !modal) {
         e.preventDefault();
         if (wide) {
+          setCoverOpen(false);
           toggleWide();
           requestAnimationFrame(() => input.current?.select());
         } else input.current?.select();
@@ -245,7 +261,7 @@ export function App({ initial, exit }) {
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [modal, song, wide]);
+  }, [modal, song, wide, coverOpen]);
   useEffect(() => {
     if (!lib || !song) return;
     const id = setInterval(check, 800);
@@ -605,7 +621,7 @@ export function App({ initial, exit }) {
           <Icon name="ArrowUpRight" size={17} />
         </Button>
       </header>
-      <main ref={main} hidden={song && lyrics}>
+      <main ref={main} hidden={reading}>
         <div class="inner">
           {isHome ? (
             <>
@@ -711,18 +727,30 @@ export function App({ initial, exit }) {
       </main>
       {song && (
         <>
-          {lyrics && (
+          {reading && (
             <>
               <Lyrics
                 key={song.id}
                 song={song}
-                close={() => showLyrics(false)}
+                close={coverOpen ? closeCover : () => showLyrics(false)}
                 wide={wide}
-                toggleWide={toggleWide}
+                toggleWide={coverOpen ? undefined : toggleWide}
               />
-              <PanelHandle side="left" value={libraryWidth} onChange={setLibraryWidth} />
-              <PanelHandle side="right" value={queueWidth} onChange={setQueueWidth} />
+              {!coverOpen && (
+                <>
+                  <PanelHandle side="left" value={libraryWidth} onChange={setLibraryWidth} />
+                  <PanelHandle side="right" value={queueWidth} onChange={setQueueWidth} />
+                </>
+              )}
             </>
+          )}
+          {coverOpen && (
+            <section class="album" aria-label="Now playing">
+              <Button label="Collapse artwork" onClick={closeCover}>
+                <Cover song={song} large />
+              </Button>
+              <Label song={song} />
+            </section>
           )}
           <aside inert={reading && queueWidth === 0 ? true : undefined}>
             <div class="slot" />
@@ -756,8 +784,17 @@ export function App({ initial, exit }) {
             </div>
           </aside>
           <Transport
-            lyrics={lyrics}
-            toggleLyrics={() => showLyrics(!lyrics)}
+            trackToggle={trackToggle}
+            coverOpen={coverOpen}
+            toggleCover={() => {
+              expand(false);
+              setCoverOpen(!coverOpen);
+            }}
+            lyrics={reading}
+            toggleLyrics={() => {
+              setCoverOpen(false);
+              showLyrics(!reading);
+            }}
             {...{ song, next, prev, repeat, shuffle, queue, notice }}
             cycle={() => change({ repeat: !repeat })}
             mix={() =>
