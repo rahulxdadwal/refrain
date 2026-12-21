@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { chromium } from "playwright";
+
+test("music mode, keyboard, persistence, queue, search failure and exit", async () => {
+  const ext = path.resolve("dist");
+  const browser = await chromium.launchPersistentContext("", {
+    channel: "chromium",
+    executablePath: process.env.CHROME_PATH,
+    headless: true,
+    args: ["--disable-extensions-except=" + ext, "--load-extension=" + ext],
+  });
+  try {
+    const page = browser.pages()[0];
+    page.setDefaultTimeout(4500);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.route("**/*", (r) => {
+      const u = new URL(r.request().url());
+      if (u.hostname !== "www.youtube.com") return r.abort();
+      if (u.pathname === "/results") return r.fulfill({ status: 503, body: "" });
+      const player =
+        u.pathname === "/watch"
+          ? '<ytd-watch-flexy><div id="player-container"><div id="movie_player"><video class="html5-main-video"></video></div></div></ytd-watch-flexy>'
+          : "";
+      return r.fulfill({
+        contentType: "text/html",
+        body: '<ytd-app><ytd-masthead><div id="end"></div></ytd-masthead>' + player + "</ytd-app>",
+      });
+    });
+    await page.goto("https://www.youtube.com/");
+    const app = page.locator("#refrain");
+    const button = (name) => app.getByRole("button", { name, exact: true });
+    await page.getByText("Music mode", { exact: false }).click();
+    await button("Favourites").click();
+    await app.getByText("No favourites yet").waitFor();
+    await page.keyboard.press("Control+k");
+    assert.equal(
+      await app.locator("input[type=search]").evaluate((el) => el.matches(":focus")),
+      true,
+    );
+    await page.keyboard.type("unavailable");
+    await page.keyboard.press("Enter");
+    await button("Retry").waitFor();
+    await button("Home").click();
+    await button("Save featured track").click();
+    await button("Add to favourites").click();
+    await button("Save featured track").click();
+    await app.locator("dialog").getByText("New playlist").click();
+    await app.getByLabel("Playlist name").fill("Night drive");
+    await app.locator("dialog button[type=submit]").click();
+    await button("Night drive").click();
+    await button("Play Starboy").waitFor();
+    await page.reload();
+    await button("Play Starboy").waitFor();
+    await button("Favourites").click();
+    await button("Play Starboy").waitFor();
+    await button("Home").click();
+    await button("Play").click();
+    await page.waitForURL("**/watch?v=34Na4j8AVgA");
+    await app.locator("footer").waitFor();
+    await page.locator("video").evaluate((v) => v.dispatchEvent(new Event("ended")));
+    await page.waitForURL("**/watch?v=TUVcZfQe-Kw");
+    await button("Edit queue").click();
+    await button("Move down").first().click();
+    await button("Back to YouTube").click();
+    await page.locator("html:not([data-refrain])").waitFor({ state: "attached" });
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
