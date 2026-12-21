@@ -541,40 +541,62 @@ export function App({ initial, exit }) {
       onKeyDown={(e) => e.stopPropagation()}
     >
       <img class="ambience" alt="" src={art(song || featured)} />
-      <nav inert={reading && libraryWidth === 0 && !menu ? true : undefined}>
+      <nav
+        aria-label="Music library"
+        inert={reading && libraryWidth === 0 && !menu ? true : undefined}
+      >
         <div class="brand">
           <Icon name="AudioLines" size={31} />
           Refrain
           <Button class="smallOnly" icon="X" label="Close menu" onClick={() => expand(false)} />
         </div>
+        <h3 class="libraryHeading">Library</h3>
         {Object.entries(views).map(([name, icon]) => (
           <Button
             key={name}
             icon={icon}
+            label={name}
             aria-current={view === name ? "page" : undefined}
             onClick={() => visit(name)}
           >
             {name}
-            {name === "Queue" && !!queue.length && <small>{queue.length}</small>}
+            {name === "Queue" && !!queue.length && <small class="count">{queue.length}</small>}
+            {name === "Favourites" && !!favorites.length && (
+              <small class="count">{favorites.length}</small>
+            )}
           </Button>
         ))}
         <div class="group">
           <h3>Playlists</h3>
-          <Button icon="Plus" label="New playlist" onClick={() => dialog({ kind: "create" })} />
+          {!!lists.length && (
+            <Button icon="Plus" label="New playlist" onClick={() => dialog({ kind: "create" })} />
+          )}
         </div>
         <div class="playlists">
           {lists.map((p) => (
             <Button
-              icon="ListMusic"
+              label={p.name}
               key={p.id}
               aria-current={view === p.id ? "page" : undefined}
               onClick={() => visit(p.id)}
             >
-              <span>{p.name}</span>
+              {p.tracks.length ? (
+                <Cover song={p.tracks[0]} />
+              ) : (
+                <span class="cover">
+                  <Icon name="Music2" size={16} />
+                </span>
+              )}
+              <span class="label">
+                <strong>{p.name}</strong>
+                <small>
+                  {p.tracks.length} {p.tracks.length === 1 ? "track" : "tracks"}
+                </small>
+              </span>
             </Button>
           ))}
           {!lists.length && (
-            <Button class="create" onClick={() => dialog({ kind: "create" })}>
+            <Button class="create" icon="Plus" onClick={() => dialog({ kind: "create" })}>
               Create a playlist
             </Button>
           )}
