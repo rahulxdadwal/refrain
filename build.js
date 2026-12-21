@@ -3,7 +3,7 @@ import { copyFile, cp, mkdir } from "node:fs/promises";
 
 await mkdir("dist", { recursive: true });
 await build({
-  entryPoints: ["src/music.jsx", "src/worker.js", "src/navigate.js"],
+  entryPoints: ["src/music.jsx", "src/worker.js", "src/navigate.js", "src/keyboard.js"],
   outdir: "dist",
   bundle: true,
   jsx: "automatic",
