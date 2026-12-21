@@ -112,6 +112,37 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
         true,
       );
     }
+    const verses = app.locator(".verses");
+    async function browse() {
+      await verses.dispatchEvent("wheel", { deltaY: 200 });
+      await button("Follow playback").waitFor();
+      await verses.evaluate((list) => (list.scrollTop = list.scrollHeight));
+    }
+    async function checkCenter(text) {
+      await button("Follow playback").waitFor({ state: "detached" });
+      await current.filter({ hasText: text }).waitFor();
+      await page.waitForFunction(() => {
+        const list = document.querySelector("#refrain").shadowRoot.querySelector(".verses");
+        const line = list.querySelector('[aria-current="true"]');
+        return (
+          line &&
+          Math.abs(
+            line.offsetTop + line.offsetHeight / 2 - list.scrollTop - list.clientHeight / 2,
+          ) < 2
+        );
+      });
+    }
+    await browse();
+    await checkCenter("Next line");
+    for (const time of [2, 13]) {
+      await browse();
+      await page.locator("video").evaluate((v, t) => {
+        v.currentTime = t;
+        v.dispatchEvent(new Event("seeking"));
+      }, time);
+      await button("Follow playback").waitFor({ state: "detached", timeout: 1000 });
+      await checkCenter(time === 2 ? "Opening line" : "Next line");
+    }
     await page.emulateMedia({ reducedMotion: "no-preference" });
     assert.equal(await page.locator("video").evaluate((v) => v.currentTime), 13);
     await button("Adjust sync").click();

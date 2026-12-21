@@ -5,20 +5,44 @@ import { fetchLyrics, lookupTerms } from "./lyrics.js";
 
 function TimedLines({ lines, song }) {
   const box = useRef();
+  const resumeTimer = useRef();
   const [active, highlight] = useState(-1);
   const [follow, auto] = useState(true);
   const [sync, align] = useState(false);
   const [offset, setOffset] = useState(0);
+  function resume() {
+    clearTimeout(resumeTimer.current);
+    auto(true);
+  }
+  function browse() {
+    if (sync) return;
+    auto(false);
+    clearTimeout(resumeTimer.current);
+    resumeTimer.current = setTimeout(resume, 3000);
+  }
+  useEffect(() => () => clearTimeout(resumeTimer.current), []);
   useEffect(() => {
     function tick() {
       const v = video();
       if (!v || inAd() || currentId() !== song.id) return;
       highlight(lines.findLastIndex((line) => line.time + offset <= v.currentTime));
     }
+    function onSeek(event) {
+      if (event.target !== video() || inAd() || currentId() !== song.id) return;
+      tick();
+      if (!sync) resume();
+    }
+    // Both the native player and Refrain's slider seek the same media element.
+    document.addEventListener("seeking", onSeek, true);
+    document.addEventListener("seeked", onSeek, true);
     tick();
     const id = setInterval(tick, 150);
-    return () => clearInterval(id);
-  }, [offset, lines, song.id]);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("seeking", onSeek, true);
+      document.removeEventListener("seeked", onSeek, true);
+    };
+  }, [offset, lines, song.id, sync]);
   useEffect(() => {
     const list = box.current;
     if (!follow || !list) return;
@@ -41,13 +65,14 @@ function TimedLines({ lines, song }) {
       setOffset(v.currentTime - line.time);
       align(false);
     } else v.currentTime = Math.max(0, line.time + offset);
-    auto(true);
+    resume();
   }
   return (
     <>
       <div class="lineTools">
         <Button
           onClick={() => {
+            clearTimeout(resumeTimer.current);
             align(!sync);
             auto(sync);
           }}
@@ -60,17 +85,21 @@ function TimedLines({ lines, song }) {
         ) : (
           <>
             {offset !== 0 && <Button onClick={() => setOffset(0)}>Reset timing</Button>}
-            {!follow && <Button onClick={() => auto(true)}>Follow playback</Button>}
+            {!follow && <Button onClick={resume}>Follow playback</Button>}
           </>
         )}
       </div>
       <div
         class="verses"
         ref={box}
-        onWheel={() => auto(false)}
-        onTouchStart={() => auto(false)}
+        onWheel={browse}
+        onTouchMove={browse}
+        onTouchEnd={() => {
+          if (!follow) browse();
+        }}
         onKeyDown={(e) => {
-          if (e.key === "Tab") auto(false);
+          if (["Tab", "PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown"].includes(e.key))
+            browse();
         }}
       >
         {lines.map((line, i) => (

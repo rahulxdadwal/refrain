@@ -20,7 +20,7 @@ After rebuilding, click **Reload** on the extension card and refresh YouTube.
 
 ## Lyrics
 
-Click the speech bubble beside the heart on the floating player. Timed lyrics follow playback. Click a line to seek, or scroll to browse and choose **Follow playback** to resume. For a video with a longer intro, select **Adjust sync** and click the line you hear. The offset applies while this view stays open for this track. Press Escape to return to your library.
+Click the speech bubble beside the heart on the floating player. Timed lyrics follow playback. Seeking in either player or clicking a line immediately resumes tracking. Scroll to browse, then pause scrolling for three seconds to return to the current line, or choose **Follow playback** to return sooner. For a video with a longer intro, select **Adjust sync** and click the line you hear. The offset applies while this view stays open for this track. Press Escape to return to your library.
 
 While the lyrics view is open, Refrain sends the song title and artist to [LRCLIB](https://lrclib.net/) without cookies or a referrer. The request runs independently of playback. Some tracks only have plain text or no match, and timing or matches may differ for alternate recordings. YouTube ads pause lyric tracking.
 
