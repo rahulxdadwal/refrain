@@ -18,9 +18,15 @@ After rebuilding, click **Reload** on the extension card and refresh YouTube.
 - Use the three-dot menu to save a video or add it to the queue. Open **Queue** to reorder or remove tracks. Selecting a shelf track also adds the remaining shelf tracks after existing queue items.
 - Track changes use YouTube’s in-page navigation. If it is unavailable, Refrain opens the watch page normally. Buffering can still cause a pause. The browser may require a click on the native player to start playback. YouTube can continue autoplay when the queue runs out.
 
+## Lyrics
+
+Click the speech bubble beside the heart on the floating player. Timed lyrics follow playback. Click a line to seek, or scroll to browse and choose **Follow playback** to resume. For a video with a longer intro, select **Adjust sync** and click the line you hear. The offset applies while this view stays open for this track. Press Escape to return to your library.
+
+While the lyrics view is open, Refrain sends the song title and artist to [LRCLIB](https://lrclib.net/) without cookies or a referrer. The request runs independently of playback. Some tracks only have plain text or no match, and timing or matches may differ for alternate recordings. YouTube ads pause lyric tracking.
+
 ## Privacy and limitations
 
-The content script runs only on https://www.youtube.com/. Search requests go directly to YouTube and artwork loads from YouTube's thumbnail service. Existing YouTube account and watch history settings apply. No analytics or external backend. Local library data and theme are shared across tabs and YouTube accounts in the same browser profile. The tab queue and current search live in extension session storage. Removing the extension deletes local data.
+The content script runs only on https://www.youtube.com/. Search requests go directly to YouTube and artwork loads from YouTube's thumbnail service. Existing YouTube account and watch history settings apply. No analytics or Refrain server. Local library data and theme are shared across tabs and YouTube accounts in the same browser profile. The tab queue and current search live in extension session storage. Removing the extension deletes local data.
 
 This is an independent browser customization. It does not block ads, extract audio, download music or provide Premium entitlements. Playback depends on YouTube and the browser. Page changes can break search parsing, video positioning or suggestions. If a video needs sign-in, consent or age verification, return to YouTube to complete that step.
 
