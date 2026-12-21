@@ -205,6 +205,10 @@ header {
   gap: 12px;
   justify-content: space-between;
 }
+header .fullscreen {
+  margin-left: auto;
+  flex: none;
+}
 header form {
   display: flex;
   align-items: center;

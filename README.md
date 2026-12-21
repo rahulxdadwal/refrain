@@ -13,6 +13,8 @@ After rebuilding, click **Reload** on the extension card and refresh YouTube.
 
 ## Listening
 
+Click the four-corner icon beside **Back to YouTube** to put the entire music view in full screen. Press **Esc** or click the icon again to leave. The browser may briefly reveal its controls at the top edge.
+
 - Press **⌘ K** or **Ctrl K** to search regular YouTube or paste a watch or youtu.be link. Press **Space** outside text fields and buttons to play or pause.
 - The opening selection is curated. **From YouTube** shows suggestions available on the underlying page, which can include non-music videos. The local library adds favourites, playlists and the last 100 distinct videos played in music mode.
 - Use the three-dot menu to save a video or add it to the queue. Open **Queue** to reorder or remove tracks. Selecting a shelf track also adds the remaining shelf tracks after existing queue items.

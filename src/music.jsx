@@ -30,6 +30,8 @@ let last;
 async function toggle() {
   if (active) {
     active = false;
+    if (document.fullscreenElement === document.documentElement)
+      document.exitFullscreen().catch(() => {});
     document.documentElement.removeAttribute("data-refrain");
     render(null, mount);
     await session({ active: false });

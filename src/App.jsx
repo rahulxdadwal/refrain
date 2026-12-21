@@ -81,6 +81,24 @@ export function App({ initial, exit }) {
     song: initial.song?.id === currentId() ? initial.song : currentTrack(),
   });
   const { view, queue, song, repeat, shuffle, query, matches } = state;
+  const [fullscreen, setFullscreen] = useState(false);
+  useEffect(() => {
+    function syncFullscreen() {
+      setFullscreen(document.fullscreenElement === document.documentElement);
+    }
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    syncFullscreen();
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+  async function toggleFullscreen() {
+    try {
+      // Both the extension and YouTube's player are children of the document root.
+      if (document.fullscreenElement === document.documentElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+    } catch {
+      notice("Full screen is unavailable. Try the browser’s View menu.");
+    }
+  }
   const [lyrics, showLyrics] = useState(false);
   const [index, slide] = useState(0);
   const [related, recommend] = useState([]);
@@ -177,7 +195,12 @@ export function App({ initial, exit }) {
         else video().pause();
         return;
       }
-      if (e.key === "Escape" && !modal) {
+      if (e.key === "Escape" && !modal && document.fullscreenElement === document.documentElement) {
+        e.stopImmediatePropagation();
+        document.exitFullscreen().catch(() => {});
+        return;
+      }
+      if (e.key === "Escape" && !modal && !document.fullscreenElement) {
         expand(false);
         showLyrics(false);
         return;
@@ -529,6 +552,12 @@ export function App({ initial, exit }) {
           />
           <kbd>⌘ K</kbd>
         </form>
+        <Button
+          class="fullscreen"
+          icon={fullscreen ? "Minimize" : "Maximize"}
+          label={fullscreen ? "Exit full screen" : "Enter full screen"}
+          onClick={toggleFullscreen}
+        />
         <Button class="exit" onClick={exit} label="Back to YouTube">
           <span>Back to YouTube</span>
           <Icon name="ArrowUpRight" size={17} />

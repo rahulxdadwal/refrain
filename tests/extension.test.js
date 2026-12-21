@@ -92,6 +92,19 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await page.waitForURL("**/watch?v=34Na4j8AVgA");
     await app.locator("footer").waitFor();
     await button("Lyrics").click();
+    await button("Enter full screen").click();
+    await button("Exit full screen").waitFor();
+    assert.equal(
+      await page.evaluate(() => document.fullscreenElement === document.documentElement),
+      true,
+    );
+    await button("Exit full screen").click();
+    await button("Enter full screen").waitFor();
+    await button("Enter full screen").click();
+    await button("Exit full screen").waitFor();
+    await page.keyboard.press("Escape");
+    await button("Enter full screen").waitFor();
+    await app.locator(".lyrics").waitFor();
     const current = app.locator('.verses button[aria-current="true"]');
     await page.locator("video").evaluate((v) => (v.currentTime = 2));
     await current.filter({ hasText: "Opening line" }).waitFor();
