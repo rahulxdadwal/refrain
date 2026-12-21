@@ -234,10 +234,43 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await page.waitForURL("**/watch?v=TUVcZfQe-Kw");
     assert.equal(await original.evaluate((v) => v === document.querySelector("video")), true);
     await app.getByText("No matching lyrics for this video.").waitFor();
-    await app.getByLabel("Song title").fill("Starboy");
-    await app.getByLabel("Artist", { exact: true }).fill("The Weeknd");
+    assert.equal(await app.locator(".lyricSearch").count(), 0);
+    await toggle.click();
+    for (const width of [390, 1340]) {
+      await page.setViewportSize({ width, height: 840 });
+      const cover = await album.locator(".cover").boundingBox();
+      assert.ok(Math.abs(cover.x + cover.width / 2 - width / 2) < 1);
+      assert.ok(cover.y + cover.height < (await button("Search lyrics").boundingBox()).y);
+    }
+    await button("Search lyrics").click();
+    await button("Cancel").click();
+    await button("Search lyrics").click();
+    // Model the host player's shortcuts, including capture and key release.
+    await page.evaluate(() => {
+      window.playerKeys = [];
+      for (const type of ["keydown", "keypress", "keyup"]) {
+        window.addEventListener(
+          type,
+          (event) => {
+            if (event.code === "Space") window.playerKeys.push(type);
+          },
+          true,
+        );
+      }
+    });
+    const titleField = app.getByLabel("Song title");
+    await titleField.fill("");
+    await titleField.pressSequentially("Star boy");
+    assert.equal(await titleField.inputValue(), "Star boy");
+    await titleField.fill("Starboy");
+    const artistField = app.getByLabel("Artist", { exact: true });
+    await artistField.fill("");
+    await artistField.pressSequentially("The Weeknd");
+    assert.equal(await artistField.inputValue(), "The Weeknd");
+    assert.deepEqual(await page.evaluate(() => window.playerKeys), []);
     await button("Search lyrics").click();
     await button("Opening line").waitFor();
+    await button("Close Now Playing").click();
     await button("Close lyrics").click();
     await button("Next").click();
     await page.waitForURL("**/watch?v=H5v3kku4y6Q");
