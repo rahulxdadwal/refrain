@@ -815,22 +815,45 @@ dialog input {
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
+/* Reserve the largest line size so playback never reflows the following lines. */
 .verses button {
   display: block;
   text-align: left;
   width: 100%;
-  padding: 12px 4px;
-  color: var(--sub);
-}
-.verses button[aria-current],
-.verses button:hover {
+  padding: 12px 8px;
+  font-size: clamp(25px, 3vw, 48px);
+  line-height: 1.36;
   color: var(--text);
+}
+.verses button span {
+  display: block;
+  transform-origin: left center;
+  transform: scale(0.82);
+  opacity: 0.57;
+}
+.verses button:is(:hover, :focus-visible) span {
+  opacity: 0.8;
+}
+.verses button:hover {
+  background: transparent;
+}
+.verses button[aria-current="true"] span {
+  transform: scale(1);
+  opacity: 1;
+  text-shadow: 0 0 0.6em color-mix(in srgb, var(--text) 28%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .verses button span {
+    transition:
+      transform 280ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      opacity 200ms ease;
+  }
 }
 .verses:before,
 .verses:after {
   content: "";
   display: block;
-  height: 20%;
+  height: 50%;
 }
 .plain {
   padding: 24px 0;
@@ -926,16 +949,6 @@ footer {
 .controls .round:hover {
   background: var(--hover);
 }
-.verses button {
-  color: color-mix(in srgb, var(--text) 72%, var(--clear));
-}
-.verses button[aria-current="true"],
-.verses button:hover {
-  color: var(--text);
-}
-.verses button[aria-current="true"] {
-  font-weight: 780;
-}
 @media (max-width: 900px) {
   .volume {
     width: auto;
@@ -990,8 +1003,4 @@ footer {
     background: var(--side);
     backdrop-filter: none;
   }
-}
-
-.verses:after {
-  height: 50%;
 }

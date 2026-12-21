@@ -23,10 +23,16 @@ function TimedLines({ lines, song }) {
     const list = box.current;
     if (!follow || !list) return;
     const row = list.children[active];
-    list.scrollTo({
-      top: row ? row.offsetTop - (list.clientHeight - row.offsetHeight) / 2 : 0,
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-    });
+    function center() {
+      list.scrollTo({
+        top: row ? row.offsetTop - (list.clientHeight - row.offsetHeight) / 2 : 0,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+    }
+    center();
+    const resize = new ResizeObserver(center);
+    resize.observe(list);
+    return () => resize.disconnect();
   }, [active, follow]);
   function select(line) {
     const v = video();
@@ -73,7 +79,7 @@ function TimedLines({ lines, song }) {
             aria-current={active === i ? "true" : undefined}
             onClick={() => select(line)}
           >
-            {line.text}
+            <span>{line.text}</span>
           </Button>
         ))}
       </div>

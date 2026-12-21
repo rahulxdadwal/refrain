@@ -92,7 +92,27 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await page.waitForURL("**/watch?v=34Na4j8AVgA");
     await app.locator("footer").waitFor();
     await button("Lyrics").click();
+    const current = app.locator('.verses button[aria-current="true"]');
+    await page.locator("video").evaluate((v) => (v.currentTime = 2));
+    await current.filter({ hasText: "Opening line" }).waitFor();
     await button("Next line").click();
+    await current.filter({ hasText: "Next line" }).waitFor();
+    await current
+      .locator("span")
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const width of [390, 1340]) {
+      await page.setViewportSize({ width, height: 840 });
+      const sizes = await app
+        .locator(".verses button span")
+        .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().width));
+      assert.ok(sizes[1] > sizes[0] * 1.15);
+      assert.equal(
+        await app.locator(".verses").evaluate((el) => el.scrollWidth === el.clientWidth),
+        true,
+      );
+    }
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     assert.equal(await page.locator("video").evaluate((v) => v.currentTime), 13);
     await button("Adjust sync").click();
     await button("Opening line").click();
