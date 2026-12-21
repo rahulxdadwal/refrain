@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.hallmark/
+*.zip
+.DS_Store
