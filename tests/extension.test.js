@@ -105,6 +105,30 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await page.keyboard.press("Escape");
     await button("Enter full screen").waitFor();
     await app.locator(".lyrics").waitFor();
+    const left = app.getByRole("separator", { name: "Library panel" });
+    const right = app.getByRole("separator", { name: "Video and queue panel" });
+    async function drag(handle, delta) {
+      const { x, y, width, height } = await handle.boundingBox();
+      await page.mouse.move(x + width / 2, y + height / 2);
+      await page.mouse.down();
+      await page.mouse.move(x + width / 2 + delta, y + height / 2, { steps: 8 });
+      await page.mouse.up();
+    }
+    await drag(left, -215);
+    await drag(right, 335);
+    await button("Restore panels").waitFor();
+    const lyrics = app.locator(".lyrics");
+    assert.equal((await lyrics.boundingBox()).width, page.viewportSize().width);
+    assert.equal(await page.locator("video").isVisible(), false);
+    await drag(right, -350);
+    await drag(left, 220);
+    assert.equal(await page.locator("video").isVisible(), true);
+    assert.equal(await left.getAttribute("aria-valuenow"), "100");
+    await left.press("ArrowLeft");
+    assert.equal(await left.getAttribute("aria-valuenow"), "0");
+    await left.press("ArrowRight");
+    await button("Expand lyrics").click();
+    await button("Restore panels").click();
     const current = app.locator('.verses button[aria-current="true"]');
     await page.locator("video").evaluate((v) => (v.currentTime = 2));
     await current.filter({ hasText: "Opening line" }).waitFor();
@@ -116,6 +140,9 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const width of [390, 1340]) {
       await page.setViewportSize({ width, height: 840 });
+      await button("Expand lyrics").click();
+      assert.equal((await lyrics.boundingBox()).width, width);
+      await button("Restore panels").click();
       const sizes = await app
         .locator(".verses button span")
         .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().width));

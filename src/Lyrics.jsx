@@ -116,7 +116,7 @@ function TimedLines({ lines, song }) {
   );
 }
 
-export function Lyrics({ song, close }) {
+export function Lyrics({ song, close, wide, toggleWide }) {
   const [manual, correct] = useState(null);
   const { track_name, artist_name } = manual ?? lookupTerms(song);
   const [attempt, retry] = useState(0);
@@ -143,6 +143,11 @@ export function Lyrics({ song, close }) {
       <div class="group">
         <h2>Lyrics</h2>
         <small>LRCLIB</small>
+        <Button
+          icon={wide ? "FoldHorizontal" : "UnfoldHorizontal"}
+          label={wide ? "Restore panels" : "Expand lyrics"}
+          onClick={toggleWide}
+        />
         <Button label="Close lyrics" icon="X" onClick={close} />
       </div>
       {result?.lines?.length ? (

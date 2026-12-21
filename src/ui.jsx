@@ -1,6 +1,8 @@
 import {
   AudioLines,
   Maximize,
+  FoldHorizontal,
+  UnfoldHorizontal,
   Minimize,
   MessageSquareQuote,
   House,
@@ -35,6 +37,8 @@ import {
 const icons = {
   AudioLines,
   Maximize,
+  FoldHorizontal,
+  UnfoldHorizontal,
   Minimize,
   MessageSquareQuote,
   House,

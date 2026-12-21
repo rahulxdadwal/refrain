@@ -39,10 +39,11 @@ html[data-refrain] ytd-app {visibility:hidden!important}
 html[data-refrain] #masthead-container,html[data-refrain] #guide {display:none!important}
 html[data-refrain] ytd-watch-flexy:not([hidden]) #player-container:has(#movie_player) {
  visibility:visible!important; position:fixed!important; z-index:2100000001!important;
- left:auto!important; right:24px!important; top:84px!important;
+ left:auto!important; right:calc(24px - (var(--refrain-video) + 48px) * var(--refrain-slide,0))!important; top:84px!important;
  width:var(--refrain-video)!important; height:calc(var(--refrain-video) * 9 / 16)!important;
  border-radius:12px!important; overflow:clip!important;
 }
+html[data-refrain-folded] #player-container:has(#movie_player){display:none!important}
 html[data-refrain] #movie_player {visibility:visible!important}
 html[data-refrain] ytd-popup-container,html[data-refrain] tp-yt-paper-dialog {visibility:visible!important;z-index:2100000002!important}
 @media(max-width:900px) {

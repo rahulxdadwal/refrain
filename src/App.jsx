@@ -1,3 +1,5 @@
+import { PanelHandle } from "./PanelHandle.jsx";
+import { useLayoutEffect } from "preact/hooks";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { track, mergeTracks, picks, suggestions, search, fromLink } from "./catalog.js";
 import { session, video, currentId, currentTrack, nextState, inAd } from "./player.js";
@@ -100,6 +102,33 @@ export function App({ initial, exit }) {
     }
   }
   const [lyrics, showLyrics] = useState(false);
+  const [libraryWidth, setLibraryWidth] = useState(100);
+  const [queueWidth, setQueueWidth] = useState(100);
+  const reading = !!song && lyrics;
+  const [compact, setCompact] = useState(() => matchMedia("(max-width: 1100px)").matches);
+  useEffect(() => {
+    const query = matchMedia("(max-width: 1100px)");
+    const update = () => setCompact(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  const wide = reading && (compact || !libraryWidth) && !queueWidth;
+  useLayoutEffect(() => {
+    // The native player lives outside the extension's shadow tree.
+    const root = document.documentElement;
+    if (reading) {
+      root.style.setProperty("--refrain-slide", String(1 - queueWidth / 100));
+      root.toggleAttribute("data-refrain-folded", queueWidth === 0);
+    }
+    return () => {
+      root.style.removeProperty("--refrain-slide");
+      root.removeAttribute("data-refrain-folded");
+    };
+  }, [reading, queueWidth]);
+  function toggleWide() {
+    setLibraryWidth(wide ? 100 : 0);
+    setQueueWidth(wide ? 100 : 0);
+  }
   const [index, slide] = useState(0);
   const [related, recommend] = useState([]);
   const [busy, loading] = useState(false);
@@ -179,6 +208,7 @@ export function App({ initial, exit }) {
   }, [state]);
   useEffect(() => {
     const onKey = (e) => {
+      if (e.composedPath()[0]?.getAttribute?.("role") === "separator" && e.key === " ") return;
       if (
         e.key === " " &&
         !modal &&
@@ -207,12 +237,15 @@ export function App({ initial, exit }) {
       }
       if ((e.metaKey || e.ctrlKey) && e.key === "k" && !modal) {
         e.preventDefault();
-        input.current?.select();
+        if (wide) {
+          toggleWide();
+          requestAnimationFrame(() => input.current?.select());
+        } else input.current?.select();
       }
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [modal, song]);
+  }, [modal, song, wide]);
   useEffect(() => {
     if (!lib || !song) return;
     const id = setInterval(check, 800);
@@ -479,11 +512,20 @@ export function App({ initial, exit }) {
   return (
     <div
       class={"app " + (song ? "playing " : "") + (menu ? "expanded " : "")}
+      style={
+        reading
+          ? {
+              "--library-open": String(libraryWidth / 100),
+              "--queue-open": String(queueWidth / 100),
+            }
+          : undefined
+      }
+      data-wide={wide ? "true" : undefined}
       data-theme={theme}
       onKeyDown={(e) => e.stopPropagation()}
     >
       <img class="ambience" alt="" src={art(song || featured)} />
-      <nav>
+      <nav inert={reading && libraryWidth === 0 && !menu ? true : undefined}>
         <div class="brand">
           <Icon name="AudioLines" size={31} />
           Refrain
@@ -669,8 +711,20 @@ export function App({ initial, exit }) {
       </main>
       {song && (
         <>
-          {lyrics && <Lyrics key={song.id} song={song} close={() => showLyrics(false)} />}
-          <aside>
+          {lyrics && (
+            <>
+              <Lyrics
+                key={song.id}
+                song={song}
+                close={() => showLyrics(false)}
+                wide={wide}
+                toggleWide={toggleWide}
+              />
+              <PanelHandle side="left" value={libraryWidth} onChange={setLibraryWidth} />
+              <PanelHandle side="right" value={queueWidth} onChange={setQueueWidth} />
+            </>
+          )}
+          <aside inert={reading && queueWidth === 0 ? true : undefined}>
             <div class="slot" />
             {missing && <Button onClick={exit}>Check playback on YouTube</Button>}
             <div class="now">
