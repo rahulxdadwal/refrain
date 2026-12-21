@@ -1,7 +1,15 @@
 import { PanelHandle } from "./PanelHandle.jsx";
 import { useLayoutEffect } from "preact/hooks";
 import { useState, useEffect, useRef } from "preact/hooks";
-import { track, mergeTracks, picks, suggestions, search, fromLink } from "./catalog.js";
+import {
+  resolveCredits,
+  track,
+  mergeTracks,
+  picks,
+  suggestions,
+  search,
+  fromLink,
+} from "./catalog.js";
 import { session, video, currentId, currentTrack, nextState, inAd } from "./player.js";
 import { art, Button, Icon, Cover, Label } from "./ui.jsx";
 import { Lyrics } from "./Lyrics.jsx";
@@ -75,12 +83,12 @@ export function App({ initial, exit }) {
   const [lib, setLibrary] = useState(null);
   const [state, set] = useState({
     view: "Home",
-    queue: [],
     past: [],
     query: "",
     matches: [],
     ...initial,
-    song: initial.song?.id === currentId() ? initial.song : currentTrack(),
+    queue: (initial.queue ?? []).map(resolveCredits),
+    song: initial.song?.id === currentId() ? resolveCredits(initial.song) : currentTrack(),
   });
   const { view, queue, song, repeat, shuffle, query, matches } = state;
   const [fullscreen, setFullscreen] = useState(false);
@@ -315,6 +323,7 @@ export function App({ initial, exit }) {
     };
   }, [state]);
   function play(item, list = [], back = false) {
+    item = resolveCredits(item);
     moving.current?.abort();
     let future = without(mergeTracks(queue, list), item);
     if (back) future = mergeTracks([song], future);
