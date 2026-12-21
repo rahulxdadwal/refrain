@@ -22,6 +22,8 @@ Click the four-corner icon beside **Back to YouTube** to put the entire music vi
 
 ## Lyrics
 
+Drag the vertical grips toward the screen edges to fold the library or queue. Drag inward to restore them. Click a grip to toggle it, or focus it with Tab and use the arrow keys. **Expand lyrics** beside LRCLIB folds both panels and hides the search bar. Click **Restore panels** to reverse it. Enter browser full screen first to hide the tabs as well.
+
 Click the speech bubble beside the heart on the floating player. Timed lyrics follow playback. Seeking in either player or clicking a line immediately resumes tracking. Scroll to browse, then pause scrolling for three seconds to return to the current line, or choose **Follow playback** to return sooner. For a video with a longer intro, select **Adjust sync** and click the line you hear. The offset applies while this view stays open for this track. Press Escape to return to your library.
 
 While the lyrics view is open, Refrain sends the song title and artist to [LRCLIB](https://lrclib.net/) without cookies or a referrer. The request runs independently of playback. Some tracks only have plain text or no match, and timing or matches may differ for alternate recordings. YouTube ads pause lyric tracking.
