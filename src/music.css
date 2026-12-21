@@ -1103,6 +1103,7 @@ footer {
   justify-content: flex-start;
 }
 .album {
+  margin: 0;
   position: absolute;
   inset: 0 auto var(--bar) 0;
   width: 44%;
@@ -1136,4 +1137,63 @@ footer {
 .app:has(.album) .lyrics {
   left: 44%;
   padding-inline: 0 6vw;
+}
+@media (min-width: 761px) and (min-height: 481px) {
+  .app:has(.album) .verses button {
+    text-align: left;
+    font-size: clamp(24px, 2.4vw, 40px);
+  }
+  .app:has(.album) .verses button span {
+    transform-origin: left center;
+  }
+}
+.album strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.album .cover svg {
+  width: 32%;
+  height: 32%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .album {
+    animation: revealAlbum 240ms ease-out;
+  }
+  @keyframes revealAlbum {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.96);
+    }
+  }
+}
+@media (max-width: 760px), (max-height: 480px) {
+  .app:has(.album) {
+    --album-header: clamp(64px, 16vh, 136px);
+  }
+  .album {
+    --art-size: calc(var(--album-header) - 24px);
+    inset: 0 0 auto;
+    width: auto;
+    height: var(--album-header);
+    padding-inline: 6vw;
+    flex-direction: row;
+    gap: 16px;
+  }
+  .album .label {
+    flex: 1;
+  }
+  .album strong {
+    font-size: 18px;
+  }
+  .album small {
+    font-size: 14px;
+  }
+  .app:has(.album) .lyrics {
+    top: var(--album-header);
+    left: 0;
+    padding: 0 6vw;
+  }
 }
