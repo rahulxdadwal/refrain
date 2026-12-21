@@ -43,8 +43,22 @@ html[data-refrain] ytd-watch-flexy:not([hidden]) #player-container:has(#movie_pl
  width:var(--refrain-video)!important; height:calc(var(--refrain-video) * 9 / 16)!important;
  border-radius:12px!important; overflow:clip!important;
 }
-html[data-refrain-folded] #player-container:has(#movie_player){display:none!important}
 html[data-refrain] #movie_player {visibility:visible!important}
+/* YouTube may retain a narrow inline width after a hidden track change.
+   Anchor both ends of the controls to the visible video instead. */
+html[data-refrain] ytd-watch-flexy #player-container #movie_player:not(.ytp-fullscreen) .ytp-chrome-bottom {
+ left:12px!important; right:12px!important; width:auto!important;
+}
+html[data-refrain] ytd-watch-flexy #player-container #movie_player:not(.ytp-fullscreen) .ytp-chrome-bottom .ytp-progress-bar-container {
+ width:100%!important;
+}
+/* Preserve the player's measurements while lyrics or artwork cover it.
+   YouTube sizes its seek bar and control groups during track changes. */
+html[data-refrain][data-refrain-folded] ytd-watch-flexy #player-container:has(#movie_player),
+html[data-refrain][data-refrain-folded] #player-container #movie_player,
+html[data-refrain][data-refrain-folded] #player-container #movie_player * {
+ visibility:hidden!important; pointer-events:none!important;
+}
 html[data-refrain] ytd-popup-container,html[data-refrain] tp-yt-paper-dialog {visibility:visible!important;z-index:2100000002!important}
 @media(max-width:900px) {
  html[data-refrain]{--refrain-video:min(90vw,34vh,398px)}
