@@ -809,6 +809,10 @@ dialog input {
   }
 }
 @media (max-width: 900px) {
+  /* The native video sits one layer above the app when the drawer is closed. */
+  .app.expanded {
+    z-index: 2100000002;
+  }
   .app {
     --head: 58px;
   }
