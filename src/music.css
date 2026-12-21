@@ -1336,3 +1336,63 @@ footer {
     padding: 0 6vw;
   }
 }
+
+.listening {
+  display: contents;
+}
+.findLyrics {
+  padding: 0 12px;
+  background: var(--hover);
+}
+.findLyrics:hover {
+  background: var(--selected);
+}
+.lyricSearch .actions {
+  justify-content: center;
+  gap: 16px;
+}
+.lyricSearch .actions button {
+  margin: 0;
+}
+
+/* Reserve the split layout for lyrics and optional manual searches. */
+.listening:has(.album):has(.lyrics[data-unavailable]) {
+  position: absolute;
+  inset: 0 0 var(--bar);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 56px 16px 12px;
+  overflow: auto;
+}
+.listening:has(.album) .lyrics[data-unavailable] {
+  display: contents;
+}
+.lyrics[data-unavailable] .group {
+  flex: none;
+}
+.listening:has(.album) .lyrics[data-unavailable] .group {
+  position: absolute;
+  inset: 12px 6vw auto;
+}
+.listening:has(.lyrics[data-unavailable]) .album {
+  --art-size: min(72vw, clamp(96px, calc(100vh - var(--bar) - 280px), 440px));
+  position: static;
+  flex: none;
+  height: auto;
+  width: 100%;
+  padding: 0;
+  margin-top: auto;
+  flex-direction: column;
+  gap: 16px;
+  text-align: center;
+}
+.listening:has(.lyrics[data-unavailable]) .album .label {
+  flex: none;
+  width: min(560px, 100%);
+}
+.listening:has(.album) .lyrics[data-unavailable] .lyricStatus {
+  flex: none;
+  margin: 16px auto auto;
+  font-size: 14px;
+}

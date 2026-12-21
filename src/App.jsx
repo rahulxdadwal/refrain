@@ -773,7 +773,15 @@ export function App({ initial, exit }) {
       {song && (
         <>
           {reading && (
-            <>
+            <div class="listening">
+              {coverOpen && (
+                <section class="album" aria-label="Now playing">
+                  <Button label="Collapse artwork" onClick={closeCover}>
+                    <Cover song={song} large />
+                  </Button>
+                  <Label song={song} />
+                </section>
+              )}
               <Lyrics
                 key={song.id}
                 song={song}
@@ -781,21 +789,13 @@ export function App({ initial, exit }) {
                 wide={wide}
                 toggleWide={coverOpen ? undefined : toggleWide}
               />
-              {!coverOpen && (
-                <>
-                  <PanelHandle side="left" value={libraryWidth} onChange={setLibraryWidth} />
-                  <PanelHandle side="right" value={queueWidth} onChange={setQueueWidth} />
-                </>
-              )}
-            </>
+            </div>
           )}
-          {coverOpen && (
-            <section class="album" aria-label="Now playing">
-              <Button label="Collapse artwork" onClick={closeCover}>
-                <Cover song={song} large />
-              </Button>
-              <Label song={song} />
-            </section>
+          {reading && !coverOpen && (
+            <>
+              <PanelHandle side="left" value={libraryWidth} onChange={setLibraryWidth} />
+              <PanelHandle side="right" value={queueWidth} onChange={setQueueWidth} />
+            </>
           )}
           <aside
             aria-label="Player and queue"

@@ -117,6 +117,7 @@ function TimedLines({ lines, song }) {
 }
 
 export function Lyrics({ song, close, wide, toggleWide }) {
+  const [editing, edit] = useState(false);
   const [manual, correct] = useState(null);
   const { track_name, artist_name } = manual ?? lookupTerms(song);
   const [attempt, retry] = useState(0);
@@ -138,8 +139,13 @@ export function Lyrics({ song, close, wide, toggleWide }) {
       controller.abort();
     };
   }, [track_name, artist_name, attempt]);
+  const unavailable = result !== undefined && !result?.lines?.length && !result?.plain;
   return (
-    <section class="lyrics" aria-label="Lyrics">
+    <section
+      class="lyrics"
+      aria-label="Lyrics"
+      data-unavailable={unavailable && !editing ? "true" : undefined}
+    >
       <div class="group">
         <h2>Lyrics</h2>
         <small>LRCLIB</small>
@@ -163,8 +169,8 @@ export function Lyrics({ song, close, wide, toggleWide }) {
           {result.plain}
         </div>
       ) : (
-        <div class="lyricStatus" role="status">
-          <p>
+        <div class="lyricStatus">
+          <p role="status">
             {result === undefined
               ? "Looking for lyrics…"
               : result?.error
@@ -173,7 +179,12 @@ export function Lyrics({ song, close, wide, toggleWide }) {
                   ? "Instrumental track"
                   : "No matching lyrics for this video."}
           </p>
-          {result === null && (
+          {unavailable && !editing && (
+            <Button class="findLyrics" icon="Search" size={16} onClick={() => edit(true)}>
+              Search lyrics
+            </Button>
+          )}
+          {unavailable && editing && (
             <form
               class="lyricSearch"
               onSubmit={(event) => {
@@ -183,10 +194,12 @@ export function Lyrics({ song, close, wide, toggleWide }) {
                   track_name: fields.get("title").trim(),
                   artist_name: fields.get("artist").trim(),
                 });
+                edit(false);
                 retry(attempt + 1);
               }}
             >
               <input
+                autoFocus
                 name="title"
                 required
                 aria-label="Song title"
@@ -200,12 +213,15 @@ export function Lyrics({ song, close, wide, toggleWide }) {
                 placeholder="Artist"
                 defaultValue={artist_name === "YouTube" ? "" : artist_name}
               />
-              <button type="submit" class="primary">
-                Search lyrics
-              </button>
+              <div class="actions">
+                <Button onClick={() => edit(false)}>Cancel</Button>
+                <button type="submit" class="primary">
+                  Search lyrics
+                </button>
+              </div>
             </form>
           )}
-          {result?.error && <Button onClick={() => retry(attempt + 1)}>Retry</Button>}
+          {result?.error && !editing && <Button onClick={() => retry(attempt + 1)}>Retry</Button>}
         </div>
       )}
     </section>
