@@ -13,6 +13,8 @@ After rebuilding, click **Reload** on the extension card and refresh YouTube.
 
 ## Listening
 
+Click the **thumbnail, title or artist** in the floating player to open **Now Playing**. The enlarged YouTube thumbnail sits beside the lyrics, or above them in a narrow window. The small cover and playback controls stay visible. Click either cover, click **×** or press **Esc** to return to your previous layout.
+
 Click the four-corner icon beside **Back to YouTube** to put the entire music view in full screen. Press **Esc** or click the icon again to leave. The browser may briefly reveal its controls at the top edge.
 
 - Press **⌘ K** or **Ctrl K** to search regular YouTube or paste a watch or youtu.be link. Press **Space** outside text fields and buttons to play or pause.
