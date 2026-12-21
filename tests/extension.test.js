@@ -15,11 +15,16 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     const page = browser.pages()[0];
     page.setDefaultTimeout(4500);
     const errors = [];
+    let failedOnce = false;
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/*", (r) => {
       const u = new URL(r.request().url());
       if (u.hostname === "lrclib.net") {
         const trackName = u.searchParams.get("track_name");
+        if (trackName === "As It Was" && !failedOnce) {
+          failedOnce = true;
+          return r.abort();
+        }
         return r.fulfill({
           headers: { "access-control-allow-origin": "*" },
           json:
@@ -32,7 +37,16 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
                     duration: 230,
                   },
                 ]
-              : [],
+              : trackName === "As It Was"
+                ? [
+                    {
+                      trackName,
+                      artistName: "Harry Styles",
+                      plainLyrics: "Plain example",
+                      duration: 180,
+                    },
+                  ]
+                : [],
         });
       }
       if (u.hostname !== "www.youtube.com") return r.abort();
@@ -100,6 +114,11 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await button("Next").click();
     await page.waitForURL("**/watch?v=H5v3kku4y6Q");
     assert.equal(await original.evaluate((v) => v === document.querySelector("video")), true);
+    await button("Lyrics").click();
+    await app.locator(".lyrics").getByText("Retry").click();
+    await app.getByText("Plain example").waitFor();
+    await page.keyboard.press("Escape");
+    await app.locator(".lyrics").waitFor({ state: "detached" });
     await button("Edit queue").click();
     await button("Move down").first().click();
     await button("Back to YouTube").click();

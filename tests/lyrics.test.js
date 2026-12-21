@@ -4,6 +4,10 @@ import { lookupTerms, parseLyrics, chooseLyrics } from "../src/lyrics.js";
 test("normalize featured artist variations and ignore unrelated songs", () => {
   const terms = lookupTerms({ title: "Waves (Official Video) ft. Lee", artist: "North feat. Lee" });
   assert.deepEqual(terms, { track_name: "Waves", artist_name: "North" });
+  assert.equal(
+    lookupTerms({ title: "Dancing With A Stranger", artist: "North" }).track_name,
+    "Dancing With A Stranger",
+  );
   const plain = { trackName: "Waves", artistName: "North", duration: 201, plainLyrics: "line" };
   const synced = { ...plain, syncedLyrics: "[00:01]line", duration: 203 };
   assert.equal(chooseLyrics([plain, synced], terms, 200), synced);

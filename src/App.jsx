@@ -204,9 +204,18 @@ export function App({ initial, exit }) {
         currentId() !== song.id
       )
         return;
-      const actual = currentTrack();
-      const item =
-        actual && actual.title !== "YouTube" && !actual.title.startsWith("(") ? actual : song;
+      // The watch page can still show the previous title after SPA navigation.
+      // Only fill missing metadata, never replace a known selection.
+      let item = song;
+      if (song.artist === "YouTube" || song.title === "YouTube video") {
+        const pageId = document
+          .querySelector("ytd-watch-flexy:not([hidden])")
+          ?.getAttribute("video-id");
+        if (pageId && pageId !== song.id) return;
+        const actual = currentTrack();
+        if (!actual || actual.title === "YouTube" || actual.title.startsWith("(")) return;
+        item = actual;
+      }
       clearInterval(id);
       if (item.title !== song.title || item.artist !== song.artist) change({ song: item });
       save({ recent: mergeTracks([item], lib.recent).slice(0, 100) });

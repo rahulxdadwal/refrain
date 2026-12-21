@@ -1,6 +1,6 @@
 // YouTube video titles frequently include credits that aren't part of the song name.
 export function lookupTerms(song) {
-  const primary = (value) => value.replace(/\s+(?:ft\.?|feat\.?|featuring|with)\s+.*/i, "").trim();
+  const primary = (value) => value.replace(/\s+(?:ft\.?|feat\.?|featuring)\s+.*/i, "").trim();
   return {
     track_name: primary(
       song.title

@@ -21,8 +21,8 @@ function TimedLines({ lines, song }) {
   }, [offset, lines, song.id]);
   useEffect(() => {
     const list = box.current;
-    const row = list.children[active];
     if (!follow || !list) return;
+    const row = list.children[active];
     list.scrollTo({
       top: row ? row.offsetTop - (list.clientHeight - row.offsetHeight) / 2 : 0,
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
