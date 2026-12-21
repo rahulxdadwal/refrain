@@ -26,6 +26,8 @@ Click the four-corner icon beside **Back to YouTube** to put the entire music vi
 
 ## Lyrics
 
+If lyrics are unavailable, Now Playing centers the artwork. Choose **Search lyrics** to edit the title and artist, or **Cancel** to return to the cover. Spaces in text fields leave playback unchanged.
+
 Drag the vertical grips toward the screen edges to fold the library or queue. Drag inward to restore them. Click a grip to toggle it, or focus it with Tab and use the arrow keys. **Expand lyrics** beside LRCLIB folds both panels and hides the search bar. Click **Restore panels** to reverse it. Enter browser full screen first to hide the tabs as well.
 
 Click the speech bubble beside the heart on the floating player. Timed lyrics follow playback. Seeking in either player or clicking a line immediately resumes tracking. Scroll to browse, then pause scrolling for three seconds to return to the current line, or choose **Follow playback** to return sooner. For a video with a longer intro, select **Adjust sync** and click the line you hear. The offset applies while this view stays open for this track. Press Escape to return to your library.
