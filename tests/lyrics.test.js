@@ -21,3 +21,15 @@ test("sort repeated LRC timestamps and ignore tags and blank lines", () => {
     { time: 62.3, text: "Again" },
   ]);
 });
+
+test("use inline artist credits instead of the label for official audio uploads", () => {
+  const terms = lookupTerms({
+    title: "Love Salary (Official Audio) Cheema Y | Gur Sidhu",
+    artist: "Brown Town Music",
+  });
+  assert.deepEqual(terms, { track_name: "Love Salary", artist_name: "Cheema Y" });
+  assert.equal(
+    lookupTerms({ title: "Waves (Official Audio) ft. Lee | HD", artist: "North" }).artist_name,
+    "North",
+  );
+});

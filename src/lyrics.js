@@ -1,13 +1,19 @@
 // YouTube video titles frequently include credits that aren't part of the song name.
 export function lookupTerms(song) {
   const primary = (value) => value.replace(/\s+(?:ft\.?|feat\.?|featuring)\s+.*/i, "").trim();
+  // Label uploads often place the performer between the format and producer credits.
+  const credit = song.title.match(
+    /^(.+?)\s*[(\[]official\s+(?:audio|(?:music\s+)?video)[)\]]\s*(?!\s*(?:ft\.?|feat\.?|featuring)\s)([\p{L}\p{N}][^|]{0,60})\|/iu,
+  );
+  const title = credit?.[1] ?? song.title;
+  const artist = credit?.[2] ?? song.artist;
   return {
     track_name: primary(
-      song.title
+      title
         .replace(/\s*[(\[](?:ft\.?|feat\.?|with|official|lyrics?\b|audio\b).*?[)\]]/gi, "")
         .split("|")[0],
     ),
-    artist_name: primary(song.artist).split(/, | & /)[0],
+    artist_name: primary(artist).split(/, | & /)[0],
   };
 }
 
