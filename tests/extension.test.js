@@ -18,6 +18,23 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/*", (r) => {
       const u = new URL(r.request().url());
+      if (u.hostname === "lrclib.net") {
+        const trackName = u.searchParams.get("track_name");
+        return r.fulfill({
+          headers: { "access-control-allow-origin": "*" },
+          json:
+            trackName === "Starboy"
+              ? [
+                  {
+                    trackName,
+                    artistName: "The Weeknd",
+                    syncedLyrics: "[00:01]Opening line\n[00:13]Next line",
+                    duration: 230,
+                  },
+                ]
+              : [],
+        });
+      }
       if (u.hostname !== "www.youtube.com") return r.abort();
       if (u.pathname === "/results") return r.fulfill({ status: 503, body: "" });
       const player =
@@ -60,6 +77,12 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await button("Play").click();
     await page.waitForURL("**/watch?v=34Na4j8AVgA");
     await app.locator("footer").waitFor();
+    await button("Lyrics").click();
+    await button("Next line").click();
+    assert.equal(await page.locator("video").evaluate((v) => v.currentTime), 13);
+    await button("Adjust sync").click();
+    await button("Opening line").click();
+    await button("Reset timing").click();
     // First click used the document fallback. Simulate the live desktop router
     // for subsequent transitions and verify the existing player survives.
     const original = await page.locator("video").elementHandle();
@@ -72,6 +95,8 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await page.locator("video").evaluate((v) => v.dispatchEvent(new Event("ended")));
     await page.waitForURL("**/watch?v=TUVcZfQe-Kw");
     assert.equal(await original.evaluate((v) => v === document.querySelector("video")), true);
+    await app.getByText("No matching lyrics for this video.").waitFor();
+    await button("Close lyrics").click();
     await button("Next").click();
     await page.waitForURL("**/watch?v=H5v3kku4y6Q");
     assert.equal(await original.evaluate((v) => v === document.querySelector("video")), true);

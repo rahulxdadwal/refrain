@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "preact/hooks";
 import { track, mergeTracks, picks, suggestions, search, fromLink } from "./catalog.js";
 import { session, video, currentId, currentTrack, nextState, inAd } from "./player.js";
 import { Button, Icon, Cover, Label } from "./ui.jsx";
+import { Lyrics } from "./Lyrics.jsx";
 import { Transport } from "./Transport.jsx";
 
 const empty = { favorites: [], recent: [], lists: [], theme: "dark" };
@@ -80,6 +81,7 @@ export function App({ initial, exit }) {
     song: initial.song?.id === currentId() ? initial.song : currentTrack(),
   });
   const { view, queue, song, repeat, shuffle, query, matches } = state;
+  const [lyrics, showLyrics] = useState(false);
   const [index, slide] = useState(0);
   const [related, recommend] = useState([]);
   const [busy, loading] = useState(false);
@@ -108,6 +110,7 @@ export function App({ initial, exit }) {
       .catch(() => notice("Could not save changes. Check extension storage."));
   }
   function visit(name) {
+    showLyrics(false);
     expand(false);
     dialog(null);
     change({ view: name });
@@ -176,6 +179,7 @@ export function App({ initial, exit }) {
       }
       if (e.key === "Escape" && !modal) {
         expand(false);
+        showLyrics(false);
         return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key === "k" && !modal) {
@@ -520,7 +524,7 @@ export function App({ initial, exit }) {
           <Icon name="ArrowUpRight" size={17} />
         </Button>
       </header>
-      <main ref={main}>
+      <main ref={main} hidden={song && lyrics}>
         <div class="inner">
           {isHome ? (
             <>
@@ -626,6 +630,7 @@ export function App({ initial, exit }) {
       </main>
       {song && (
         <>
+          {lyrics && <Lyrics key={song.id} song={song} close={() => showLyrics(false)} />}
           <aside>
             <div class="slot" />
             {missing && <Button onClick={exit}>Check playback on YouTube</Button>}
@@ -658,6 +663,8 @@ export function App({ initial, exit }) {
             </div>
           </aside>
           <Transport
+            lyrics={lyrics}
+            toggleLyrics={() => showLyrics(!lyrics)}
             {...{ song, next, prev, repeat, shuffle, queue, notice }}
             cycle={() => change({ repeat: !repeat })}
             mix={() =>

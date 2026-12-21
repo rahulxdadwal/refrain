@@ -1,0 +1,62 @@
+// YouTube video titles frequently include credits that aren't part of the song name.
+export function lookupTerms(song) {
+  const primary = (value) => value.replace(/\s+(?:ft\.?|feat\.?|featuring|with)\s+.*/i, "").trim();
+  return {
+    track_name: primary(
+      song.title
+        .replace(/\s*[(\[](?:ft\.?|feat\.?|with|official|lyrics?\b|audio\b).*?[)\]]/gi, "")
+        .split("|")[0],
+    ),
+    artist_name: primary(song.artist).split(/, | & /)[0],
+  };
+}
+
+export function parseLyrics(source) {
+  const lines = [];
+  for (const row of source.split(/\r?\n/)) {
+    const text = row.replace(/\[[^\]]*\]/g, "").trim();
+    if (!text || text === "♪") continue;
+    for (const match of row.matchAll(/\[(\d+):(\d{2}(?:\.\d+)?)\]/g)) {
+      lines.push({ time: Number(match[1]) * 60 + Number(match[2]), text });
+    }
+  }
+  return lines.sort((a, b) => a.time - b.time);
+}
+
+const normalize = (value) =>
+  value
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+export function chooseLyrics(hits, terms, duration) {
+  const title = normalize(terms.track_name),
+    artist = normalize(terms.artist_name);
+  const rank = (h) =>
+    Number(!!h.syncedLyrics) * 4 +
+    Number(normalize(h.artistName) === artist) * 2 -
+    Math.min(1, Math.abs(h.duration - duration) / 60);
+  return hits
+    .filter(
+      (h) =>
+        h.trackName &&
+        h.artistName &&
+        (h.syncedLyrics || h.plainLyrics || h.instrumental) &&
+        normalize(lookupTerms({ title: h.trackName, artist: h.artistName }).track_name) === title &&
+        normalize(h.artistName).includes(artist),
+    )
+    .sort((a, b) => rank(b) - rank(a))[0];
+}
+
+export async function fetchLyrics(terms, duration, signal) {
+  if (!terms.track_name || !terms.artist_name || terms.artist_name === "YouTube") return null;
+  const response = await fetch("https://lrclib.net/api/search?" + new URLSearchParams(terms), {
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+  });
+  if (!response.ok) throw Error("Lyrics unavailable");
+  const hit = chooseLyrics(await response.json(), terms, duration);
+  if (!hit) return null;
+  const lines = parseLyrics(hit.syncedLyrics || "");
+  return { lines, plain: hit.plainLyrics, instrumental: hit.instrumental };
+}

@@ -15,6 +15,8 @@ export function Transport({
   notice,
   queue,
   showQueue,
+  lyrics,
+  toggleLyrics,
 }) {
   const [status, set] = useState({});
   useEffect(() => {
@@ -47,6 +49,12 @@ export function Transport({
       <div class="identity">
         <Cover song={song} />
         <Label song={song} />
+        <Button
+          icon="MessageSquareQuote"
+          label="Lyrics"
+          aria-pressed={lyrics}
+          onClick={toggleLyrics}
+        />
         <Button
           icon="Heart"
           label={favorite ? "Remove from favourites" : "Add to favourites"}

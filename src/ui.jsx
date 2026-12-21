@@ -1,5 +1,6 @@
 import {
   AudioLines,
+  MessageSquareQuote,
   House,
   Heart,
   Clock3,
@@ -31,6 +32,7 @@ import {
 } from "lucide";
 const icons = {
   AudioLines,
+  MessageSquareQuote,
   House,
   Heart,
   Clock3,
