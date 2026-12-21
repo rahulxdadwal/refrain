@@ -91,6 +91,11 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await button("Play").click();
     await page.waitForURL("**/watch?v=34Na4j8AVgA");
     await app.locator("footer").waitFor();
+    const toggle = app.locator(".trackToggle");
+    const album = app.locator(".album");
+    await toggle.locator("strong").click();
+    await button("Close Now Playing").click();
+    assert.equal(await app.locator("main").isVisible(), true);
     await button("Lyrics").click();
     await button("Enter full screen").click();
     await button("Exit full screen").waitFor();
@@ -142,6 +147,22 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
       await page.setViewportSize({ width, height: 840 });
       await button("Expand lyrics").click();
       assert.equal((await lyrics.boundingBox()).width, width);
+      await toggle.locator(".cover").click();
+      await album.waitFor();
+      assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+      assert.ok(await toggle.locator(".cover").isVisible());
+      assert.equal(await album.locator("strong").innerText(), "Starboy");
+      const art = await album.locator(".cover").boundingBox();
+      const text = await lyrics.boundingBox();
+      const player = await app.locator("footer").boundingBox();
+      assert.ok(width === 390 ? art.y + art.height <= text.y : art.x + art.width <= text.x);
+      assert.ok(text.y + text.height <= player.y);
+      await current.filter({ hasText: "Next line" }).waitFor();
+      if (width === 390) await button("Collapse artwork").click();
+      else await page.keyboard.press("Escape");
+      await album.waitFor({ state: "detached" });
+      assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+      assert.ok(await toggle.evaluate((el) => el.matches(":focus")));
       await button("Restore panels").click();
       const sizes = await app
         .locator(".verses button span")
