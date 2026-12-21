@@ -81,15 +81,15 @@ function ShelfTitle({ name }) {
 
 export function App({ initial, exit }) {
   const [lib, setLibrary] = useState(null);
-  const [state, set] = useState({
+  const [state, set] = useState(() => ({
     view: "Home",
     past: [],
     query: "",
     matches: [],
     ...initial,
-    queue: (initial.queue ?? []).map(resolveCredits),
-    song: initial.song?.id === currentId() ? resolveCredits(initial.song) : currentTrack(),
-  });
+    queue: (initial?.queue ?? []).map(resolveCredits),
+    song: initial?.song?.id === currentId() ? resolveCredits(initial.song) : currentTrack(),
+  }));
   const { view, queue, song, repeat, shuffle, query, matches } = state;
   const [fullscreen, setFullscreen] = useState(false);
   useEffect(() => {
@@ -118,9 +118,15 @@ export function App({ initial, exit }) {
   const libraryWidth = coverOpen ? 0 : savedLibraryWidth;
   const queueWidth = coverOpen ? 0 : savedQueueWidth;
   const trackToggle = useRef(null);
+  const queueList = useRef(null);
+  const nowTrack = useRef(null);
+  const coverOrigin = useRef(null);
   function closeCover() {
     setCoverOpen(false);
-    trackToggle.current?.focus();
+    (coverOrigin.current === "panel" && nowTrack.current?.offsetWidth
+      ? nowTrack.current
+      : trackToggle.current
+    )?.focus();
   }
   const [compact, setCompact] = useState(() => matchMedia("(max-width: 1100px)").matches);
   useEffect(() => {
@@ -432,6 +438,15 @@ export function App({ initial, exit }) {
     change({ queue: [...queue, t] });
     notice("Added to queue");
   };
+  function promote(t) {
+    change({ queue: [t, ...without(queue, t)] });
+    requestAnimationFrame(() => {
+      if (!queueList.current) return;
+      queueList.current.scrollTop = 0;
+      queueList.current.querySelector(".track")?.focus({ preventScroll: true });
+    });
+    notice("Playing next · " + t.title);
+  }
   const like = (t) => save({ favorites: toggle(favorites, t) });
   const update = (p) => save({ lists: lists.map((l) => (l.id === p.id ? p : l)) });
   function create(e) {
@@ -783,25 +798,56 @@ export function App({ initial, exit }) {
               <Label song={song} />
             </section>
           )}
-          <aside inert={reading && queueWidth === 0 ? true : undefined}>
+          <aside
+            aria-label="Player and queue"
+            inert={reading && queueWidth === 0 ? true : undefined}
+          >
             <div class="slot" />
             {missing && <Button onClick={exit}>Check playback on YouTube</Button>}
             <div class="now">
-              <Label song={song} />
+              <button
+                type="button"
+                ref={nowTrack}
+                class="nowTrack"
+                aria-label={"Open Now Playing for " + song.title}
+                onClick={() => {
+                  coverOrigin.current = "panel";
+                  setCoverOpen(true);
+                }}
+              >
+                <Cover song={song} />
+                <Label song={song} />
+              </button>
               <Button icon="Ellipsis" label="Track options" onClick={() => openList(song)} />
             </div>
             <div class="group">
-              <h2>Up next</h2>
-              <Button onClick={() => visit("Queue")}>Edit queue</Button>
+              <h2>Up next {queue.length > 0 && <span class="count">{queue.length}</span>}</h2>
+              {queue.length > 0 && <Button onClick={() => visit("Queue")}>Edit queue</Button>}
             </div>
-            <div class="upnext">
+            <div class="upnext" ref={queueList}>
               {queue.length ? (
                 queue.map((t, i) => (
                   <div class="row" key={t.id}>
-                    <Button class="track" label={"Play next " + t.title} onClick={() => play(t)}>
-                      <Cover song={t} />
+                    <Button
+                      class="track"
+                      label={"Play " + t.title + " now"}
+                      onClick={() => play(t)}
+                    >
+                      <span class="queueArt">
+                        <Cover song={t} />
+                        <Icon name="Play" size={16} filled />
+                      </span>
                       <Label song={t} />
                     </Button>
+                    {i > 0 && (
+                      <Button
+                        class="promote"
+                        icon="ArrowUp"
+                        size={16}
+                        label={"Play next " + t.title}
+                        onClick={() => promote(t)}
+                      />
+                    )}
                     <Button
                       icon="X"
                       label="Remove from queue"
@@ -810,7 +856,14 @@ export function App({ initial, exit }) {
                   </div>
                 ))
               ) : (
-                <p>Choose a track to play next.</p>
+                <Button
+                  class="queueSearch"
+                  icon="Search"
+                  size={16}
+                  onClick={() => input.current?.select()}
+                >
+                  Search for a track
+                </Button>
               )}
             </div>
           </aside>
@@ -818,6 +871,7 @@ export function App({ initial, exit }) {
             trackToggle={trackToggle}
             coverOpen={coverOpen}
             toggleCover={() => {
+              coverOrigin.current = "footer";
               expand(false);
               setCoverOpen(!coverOpen);
             }}
