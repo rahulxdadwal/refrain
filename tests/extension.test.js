@@ -64,6 +64,51 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     const app = page.locator("#refrain");
     const button = (name) => app.getByRole("button", { name, exact: true });
     await page.getByText("Music mode", { exact: false }).click();
+    const blocker = app.getByRole("switch", { name: "Ad blocker" });
+    await blocker.waitFor();
+    const worker = browser.serviceWorkers()[0] ?? (await browser.waitForEvent("serviceworker"));
+    async function checkRules(count) {
+      const rules = await worker.evaluate(async (expected) => {
+        for (let i = 0; i < 50; i++) {
+          const rules = await chrome.declarativeNetRequest.getSessionRules();
+          if (rules.length === expected) return rules;
+          await new Promise((resolve) => setTimeout(resolve, 40));
+        }
+        return chrome.declarativeNetRequest.getSessionRules();
+      }, count);
+      assert.equal(rules.length, count);
+      return rules;
+    }
+    const [rule] = await checkRules(5);
+    const matches = await worker.evaluate(async (tabId) => {
+      const youtube = "https://www.youtube.com";
+      const ad = "https://googleads.g.doubleclick.net/pagead/ads";
+      async function blocked(url, initiator = youtube, tab = tabId) {
+        const result = await chrome.declarativeNetRequest.testMatchOutcome({
+          url,
+          initiator,
+          tabId: tab,
+          type: "xmlhttprequest",
+        });
+        return result.matchedRules.length > 0;
+      }
+      return Promise.all([
+        blocked(ad),
+        blocked(youtube + "/api/stats/ads?x=1"),
+        blocked(youtube + "/youtubei/v1/player"),
+        blocked("https://rr1.googlevideo.com/videoplayback"),
+        blocked(ad, "https://example.org"),
+        blocked(ad, youtube, tabId + 1),
+      ]);
+    }, rule.condition.tabIds[0]);
+    assert.deepEqual(matches, [true, true, false, false, false, false]);
+    await blocker.click();
+    await checkRules(0);
+    await page.reload();
+    await blocker.waitFor();
+    assert.equal(await blocker.getAttribute("aria-checked"), "false");
+    await blocker.click();
+    await checkRules(5);
     await button("Favourites").click();
     await app.getByText("No favourites yet").waitFor();
     await page.keyboard.press("Control+k");
@@ -93,6 +138,23 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await button("Play").click();
     await page.waitForURL("**/watch?v=34Na4j8AVgA");
     await app.locator("footer").waitFor();
+    await page.locator("#movie_player").evaluate((player) => {
+      player.classList.add("ad-showing");
+      const skip = document.createElement("button");
+      skip.className = "ytp-skip-ad-button";
+      skip.disabled = true;
+      skip.textContent = "Skip";
+      skip.onclick = () => (player.dataset.skipped = "yes");
+      player.append(skip);
+    });
+    await page.waitForTimeout(450);
+    assert.equal(await page.locator("#movie_player").getAttribute("data-skipped"), null);
+    await page.locator(".ytp-skip-ad-button").evaluate((el) => (el.disabled = false));
+    await page.locator("#movie_player[data-skipped]").waitFor();
+    await page.locator("#movie_player").evaluate((player) => {
+      player.classList.remove("ad-showing");
+      player.querySelector(".ytp-skip-ad-button").remove();
+    });
     const toggle = app.locator(".trackToggle");
     const album = app.locator(".album");
     const panelTrack = app.locator(".nowTrack");
@@ -317,6 +379,7 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await button("Back to YouTube").click();
     await page.locator("html:not([data-refrain])").waitFor({ state: "attached" });
     assert.equal(await bar.evaluate((el) => getComputedStyle(el).width), "100px");
+    await checkRules(0);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
