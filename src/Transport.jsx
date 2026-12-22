@@ -3,6 +3,7 @@ import { Button, Cover, Label } from "./ui.jsx";
 import { video, inAd, clock } from "./player.js";
 
 export function Transport({
+  blockAds,
   song,
   prev,
   next,
@@ -23,13 +24,25 @@ export function Transport({
 }) {
   const [status, set] = useState({});
   useEffect(() => {
+    let lastSkip;
     function update() {
       const v = video();
+      const ad = inAd();
+      if (blockAds && ad) {
+        const skip = document.querySelector(
+          "#movie_player .ytp-skip-ad-button, #movie_player .ytp-ad-skip-button, #movie_player .ytp-ad-skip-button-modern",
+        );
+        // Only use YouTube's own available Skip button, once per appearance.
+        if (skip?.offsetWidth && !skip.matches(':disabled, [aria-disabled="true"]')) {
+          if (skip !== lastSkip) skip.click();
+          lastSkip = skip;
+        } else lastSkip = null;
+      } else lastSkip = null;
       set({
         playing: v && !v.paused,
         time: v?.currentTime || 0,
         length: Number.isFinite(v?.duration) ? v.duration : 0,
-        ad: inAd(),
+        ad,
         volume: v?.muted ? 0 : (v?.volume ?? 1),
         ready: !!v,
       });
@@ -37,7 +50,7 @@ export function Transport({
     update();
     const timer = setInterval(update, 350);
     return () => clearInterval(timer);
-  }, []);
+  }, [blockAds]);
   const { playing, time, length, ad, volume, ready } = status;
   function play() {
     if (!video()) return;
