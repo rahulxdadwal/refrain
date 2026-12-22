@@ -17,7 +17,7 @@ In **Up next**, click a track to play it immediately. Hover over a later track o
 
 Click the **thumbnail, title or artist** in the floating player to open **Now Playing**. The enlarged YouTube thumbnail sits beside the lyrics, or above them in a narrow window. The small cover and playback controls stay visible. Click either cover, click **×** or press **Esc** to return to your previous layout.
 
-Click the four-corner icon beside **Back to YouTube** to put the entire music view in full screen. Press **Esc** or click the icon again to leave. The browser may briefly reveal its controls at the top edge.
+Click the four-corner icon beside **Back to YouTube** to put the entire music view in full screen. Move the pointer to the bottom edge or tab into the controls to reveal the dock. It stays visible on touch-only devices. Press **Esc** or click the icon again to leave. The browser may briefly reveal its controls at the top edge.
 
 - Press **⌘ K** or **Ctrl K** to search regular YouTube or paste a watch or youtu.be link. Press **Space** outside text fields and buttons to play or pause.
 - The opening selection is curated. **From YouTube** shows suggestions available on the underlying page, which can include non-music videos. The local library adds favourites, playlists and the last 100 distinct videos played in music mode.
@@ -36,9 +36,9 @@ Some in-stream ads still play. [YouTube says blocking ads violates its terms and
 
 If lyrics are unavailable, Now Playing centers the artwork. Choose **Search lyrics** to edit the title and artist, or **Cancel** to return to the cover. Spaces in text fields leave playback unchanged.
 
-Drag the vertical grips toward the screen edges to fold the library or queue. Drag inward to restore them. Click a grip to toggle it, or focus it with Tab and use the arrow keys. **Expand lyrics** beside LRCLIB folds both panels and hides the search bar. Click **Restore panels** to reverse it. Enter browser full screen first to hide the tabs as well.
+Drag the vertical grips toward the screen edges to fold the library or queue. Drag inward to restore them. Click a grip to toggle it, or focus it with Tab and use the arrow keys. **Expand lyrics** beside the close button folds both panels and hides the search bar. Click **Restore panels** to reverse it. Enter browser full screen first to hide the tabs as well.
 
-Click the speech bubble beside the heart on the floating player. Timed lyrics follow playback. Seeking in either player or clicking a line immediately resumes tracking. Scroll to browse, then pause scrolling for three seconds to return to the current line, or choose **Follow playback** to return sooner. For a video with a longer intro, select **Adjust sync** and click the line you hear. The offset applies while this view stays open for this track. Press Escape to return to your library.
+Click the speech bubble beside the heart on the floating player. Timed lyrics follow playback. Seeking in either player or clicking a line immediately resumes tracking. Scroll to browse, then pause scrolling for three seconds to return to the current line, or choose **Follow playback** to return sooner. For a video with a longer intro, turn on **Adjust sync** and click the line you hear. Toggle it off to cancel. The offset applies while this view stays open for this track. Press Escape to return to your library.
 
 While the lyrics view is open, Refrain sends the song title and artist to [LRCLIB](https://lrclib.net/) without cookies or a referrer. The request runs independently of playback. Some tracks only have plain text or no match, and timing or matches may differ for alternate recordings. YouTube ads pause lyric tracking.
 
