@@ -3,7 +3,7 @@
   "name": "Refrain – Music Mode for YouTube",
   "description": "Turn a regular YouTube tab into a personal music library and listening queue.",
   "version": "0.3.3",
-  "permissions": ["storage"],
+  "permissions": ["storage", "declarativeNetRequest"],
   "background": {
     "service_worker": "worker.js"
   },

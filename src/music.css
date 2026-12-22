@@ -249,8 +249,15 @@ nav .group button > svg,
   font-size: 14px;
   color: var(--sub);
 }
-.theme {
+.adFilter {
   margin-top: 12px;
+  font-size: 14px;
+}
+.adFilter small {
+  margin-left: auto;
+}
+.adFilter[aria-checked="true"] :is(svg, small) {
+  color: var(--accent);
 }
 header {
   position: absolute;

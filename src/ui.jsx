@@ -1,4 +1,5 @@
 import {
+  Shield,
   AudioLines,
   Maximize,
   FoldHorizontal,
@@ -35,6 +36,7 @@ import {
   Moon,
 } from "lucide";
 const icons = {
+  Shield,
   AudioLines,
   Maximize,
   FoldHorizontal,

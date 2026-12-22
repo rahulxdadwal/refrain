@@ -15,7 +15,7 @@ import { art, Button, Icon, Cover, Label } from "./ui.jsx";
 import { Lyrics } from "./Lyrics.jsx";
 import { Transport } from "./Transport.jsx";
 
-const empty = { favorites: [], recent: [], lists: [], theme: "dark" };
+const empty = { favorites: [], recent: [], lists: [], theme: "dark", blockAds: true };
 const views = {
   Home: "House",
   Favourites: "Heart",
@@ -178,6 +178,22 @@ export function App({ initial, exit }) {
       .set(patch)
       .catch(() => notice("Could not save changes. Check extension storage."));
   }
+  const [filterError, setFilterError] = useState(false);
+  useEffect(() => {
+    if (!lib) return;
+    let current = true;
+    chrome.runtime
+      .sendMessage({ type: "filterAds", enabled: lib.blockAds })
+      .catch(() => null)
+      .then((reply) => {
+        if (!current) return;
+        setFilterError(!reply?.ok);
+        if (!reply?.ok) notice("Couldn’t update the ad filter. Reload Refrain.");
+      });
+    return () => {
+      current = false;
+    };
+  }, [lib?.blockAds]);
   function visit(name) {
     setCoverOpen(false);
     showLyrics(false);
@@ -625,6 +641,17 @@ export function App({ initial, exit }) {
           )}
         </div>
         <Button
+          class="adFilter"
+          icon="Shield"
+          role="switch"
+          aria-checked={lib.blockAds}
+          label="Ad blocker"
+          onClick={() => save({ blockAds: !lib.blockAds })}
+        >
+          Ad blocker
+          <small>{filterError ? "Error" : lib.blockAds ? "On" : "Off"}</small>
+        </Button>
+        <Button
           class="theme"
           icon={theme === "dark" ? "Sun" : "Moon"}
           onClick={() => save({ theme: theme === "dark" ? "light" : "dark" })}
@@ -866,6 +893,7 @@ export function App({ initial, exit }) {
             </div>
           </aside>
           <Transport
+            blockAds={lib.blockAds}
             trackToggle={trackToggle}
             coverOpen={coverOpen}
             toggleCover={() => {
