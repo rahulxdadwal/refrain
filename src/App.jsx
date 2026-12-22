@@ -575,6 +575,7 @@ export function App({ initial, exit }) {
             }
           : undefined
       }
+      data-fullscreen={fullscreen ? "true" : undefined}
       data-wide={wide ? "true" : undefined}
       data-theme={theme}
       onKeyDown={(e) => e.stopPropagation()}
@@ -892,6 +893,7 @@ export function App({ initial, exit }) {
               )}
             </div>
           </aside>
+          <div class="dockEdge" aria-hidden="true" />
           <Transport
             blockAds={lib.blockAds}
             trackToggle={trackToggle}
