@@ -280,6 +280,10 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
       assert.ok(width === 390 ? art.y + art.height <= text.y : art.x + art.width <= text.x);
       assert.ok(text.y + text.height <= player.y);
       await current.filter({ hasText: "Next line" }).waitFor();
+      const adjust = await button("Adjust sync").boundingBox();
+      const close = await button("Close Now Playing").boundingBox();
+      const gap = close.x - adjust.x - adjust.width;
+      assert.ok(gap >= 0 && gap <= 12 && Math.abs(close.y - adjust.y) < 2);
       if (width === 390) await button("Collapse artwork").click();
       else await page.keyboard.press("Escape");
       await album.waitFor({ state: "detached" });
