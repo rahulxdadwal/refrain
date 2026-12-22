@@ -177,7 +177,28 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
       await page.evaluate(() => document.fullscreenElement === document.documentElement),
       true,
     );
+    async function checkDock(opacity) {
+      await page.waitForFunction((expected) => {
+        const footer = document.querySelector("#refrain").shadowRoot.querySelector("footer");
+        return getComputedStyle(footer).opacity === expected;
+      }, String(opacity));
+    }
+    await page.mouse.move(550, 400);
+    await checkDock(0);
+    await page.mouse.move(660, 839);
+    await checkDock(1);
+    const volume = app.getByLabel("Volume", { exact: true });
+    await volume.hover();
+    await page.mouse.down();
+    await page.mouse.move(650, 360);
+    await checkDock(1);
+    await page.mouse.up();
+    await checkDock(0);
+    await toggle.focus();
+    await page.keyboard.press("Tab");
+    await checkDock(1);
     await button("Exit full screen").click();
+    await checkDock(1);
     await button("Enter full screen").waitFor();
     await button("Enter full screen").click();
     await button("Exit full screen").waitFor();
@@ -299,7 +320,13 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     }
     await page.emulateMedia({ reducedMotion: "no-preference" });
     assert.equal(await page.locator("video").evaluate((v) => v.currentTime), 13);
-    await button("Adjust sync").click();
+    assert.equal(await lyrics.locator("h2, small").count(), 0);
+    const sync = button("Adjust sync");
+    await sync.click();
+    assert.equal(await sync.getAttribute("aria-pressed"), "true");
+    await sync.click();
+    assert.equal(await sync.getAttribute("aria-pressed"), "false");
+    await sync.click();
     await button("Opening line").click();
     await button("Reset timing").click();
     // First click used the document fallback. Simulate the live desktop router
