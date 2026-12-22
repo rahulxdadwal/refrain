@@ -24,6 +24,14 @@ Click the four-corner icon beside **Back to YouTube** to put the entire music vi
 - Use the three-dot menu to save a video or add it to the queue. Open **Queue** to reorder or remove tracks. Selecting a shelf track also adds the remaining shelf tracks after existing queue items.
 - Track changes use YouTube’s in-page navigation. If it is unavailable, Refrain opens the watch page normally. Buffering can still cause a pause. The browser may require a click on the native player to start playback. YouTube can continue autoplay when the queue runs out.
 
+## Ad blocker
+
+Refrain includes an **Ad blocker** switch above the theme control. It defaults to on and remembers your choice across Music Mode tabs. No second extension is needed.
+
+Chrome’s `declarativeNetRequest` permission lets Refrain block requests to selected advertising domains and YouTube ad endpoints. The rules apply only to requests initiated by www.youtube.com in Music Mode tabs. Refrain removes the tab from the rules when you exit Music Mode or close the tab. It also clicks YouTube’s Skip button when available.
+
+Some in-stream ads still play. [YouTube says blocking ads violates its terms and may restrict playback](https://support.google.com/youtube/answer/14129599?hl=en). To disable filtering and automatic skipping, turn **Ad blocker** off. Refresh YouTube if playback was interrupted.
+
 ## Lyrics
 
 If lyrics are unavailable, Now Playing centers the artwork. Choose **Search lyrics** to edit the title and artist, or **Cancel** to return to the cover. Spaces in text fields leave playback unchanged.
@@ -38,7 +46,7 @@ While the lyrics view is open, Refrain sends the song title and artist to [LRCLI
 
 The content script runs only on https://www.youtube.com/. Search requests go directly to YouTube and artwork loads from YouTube's thumbnail service. Existing YouTube account and watch history settings apply. No analytics or Refrain server. Local library data and theme are shared across tabs and YouTube accounts in the same browser profile. The tab queue and current search live in extension session storage. Removing the extension deletes local data.
 
-This is an independent browser customization. It does not block ads, extract audio, download music or provide Premium entitlements. Playback depends on YouTube and the browser. Page changes can break search parsing, video positioning or suggestions. If a video needs sign-in, consent or age verification, return to YouTube to complete that step.
+This is an independent browser customization. It does not extract audio, download music or provide Premium entitlements. Playback depends on YouTube and the browser. Page changes can break search parsing, video positioning or suggestions. If a video needs sign-in, consent or age verification, return to YouTube to complete that step.
 
 ## Development
 
