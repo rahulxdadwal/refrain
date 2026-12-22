@@ -15,7 +15,7 @@ After rebuilding, click **Reload** on the extension card and refresh YouTube.
 
 In **Up next**, click a track to play it immediately. Hover over a later track or tab to its up arrow to move it to the front without changing the current song. Click the cover or title below the video to open **Now Playing**.
 
-Click the **thumbnail, title or artist** in the floating player to open **Now Playing**. The enlarged YouTube thumbnail sits beside the lyrics, or above them in a narrow window. The small cover and playback controls stay visible. Click either cover, click **×** or press **Esc** to return to your previous layout.
+Click the **thumbnail, title or artist** in the floating player to open **Now Playing**. The enlarged YouTube thumbnail sits beside the lyrics, or above them in a narrow window. In lyrics view, the cover thumbnail at the top right opens **Now Playing** even when the dock is hidden. Click either cover, click **×** or press **Esc** to return to your previous layout.
 
 Click the four-corner icon beside **Back to YouTube** to put the entire music view in full screen. Move the pointer to the bottom edge or tab into the controls to reveal the dock. It stays visible on touch-only devices. Press **Esc** or click the icon again to leave. The browser may briefly reveal its controls at the top edge.
 
