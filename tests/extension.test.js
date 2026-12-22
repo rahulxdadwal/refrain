@@ -185,6 +185,13 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     }
     await page.mouse.move(550, 400);
     await checkDock(0);
+    const shortcut = button("Show cover art");
+    assert.ok(await shortcut.locator(".cover").isVisible());
+    await shortcut.click();
+    await album.waitFor();
+    await button("Close Now Playing").click();
+    await album.waitFor({ state: "detached" });
+    await checkDock(0);
     await page.mouse.move(660, 839);
     await checkDock(1);
     const volume = app.getByLabel("Volume", { exact: true });
@@ -260,7 +267,8 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
       await button("Expand lyrics").click();
       assert.equal((await lyrics.boundingBox()).width, width);
       const beforeCover = await dimensions();
-      await toggle.locator(".cover").click();
+      const opener = width === 390 ? shortcut : toggle;
+      await opener.locator(".cover").click();
       await album.waitFor();
       assert.deepEqual(await dimensions(), beforeCover);
       assert.equal(await toggle.getAttribute("aria-expanded"), "true");
@@ -276,7 +284,7 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
       else await page.keyboard.press("Escape");
       await album.waitFor({ state: "detached" });
       assert.equal(await toggle.getAttribute("aria-expanded"), "false");
-      assert.ok(await toggle.evaluate((el) => el.matches(":focus")));
+      await page.waitForFunction((el) => el.matches(":focus"), await opener.elementHandle());
       await button("Restore panels").click();
       const sizes = await app
         .locator(".verses button span")
