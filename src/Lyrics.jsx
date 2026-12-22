@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Button } from "./ui.jsx";
+import { Button, Cover } from "./ui.jsx";
 import { video, inAd, currentId } from "./player.js";
 import { fetchLyrics, lookupTerms } from "./lyrics.js";
 
@@ -120,7 +120,7 @@ function TimedLines({ lines, song, children }) {
   );
 }
 
-export function Lyrics({ song, close, wide, toggleWide }) {
+export function Lyrics({ song, close, wide, toggleWide, openCover }) {
   const [editing, edit] = useState(false);
   const [manual, correct] = useState(null);
   const { track_name, artist_name } = manual ?? lookupTerms(song);
@@ -145,6 +145,9 @@ export function Lyrics({ song, close, wide, toggleWide }) {
   }, [track_name, artist_name, attempt]);
   const actions = (
     <>
+      <Button class="coverShortcut" label="Show cover art" hidden={!toggleWide} onClick={openCover}>
+        <Cover song={song} />
+      </Button>
       {toggleWide && (
         <Button
           icon={wide ? "FoldHorizontal" : "UnfoldHorizontal"}

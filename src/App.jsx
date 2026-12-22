@@ -120,12 +120,15 @@ export function App({ initial, exit }) {
   const trackToggle = useRef(null);
   const queueList = useRef(null);
   const coverOrigin = useRef(null);
+  function openCover(event) {
+    coverOrigin.current = event.currentTarget;
+    setCoverOpen(true);
+  }
   function closeCover() {
     setCoverOpen(false);
-    // The player panel is inert until the cover has been dismissed.
-    if (coverOrigin.current?.offsetWidth) {
-      requestAnimationFrame(() => coverOrigin.current?.focus());
-    } else trackToggle.current?.focus();
+    // Wait until the lyrics shortcut and player panel are interactive again.
+    const origin = coverOrigin.current;
+    requestAnimationFrame(() => (origin?.offsetWidth ? origin : trackToggle.current)?.focus());
   }
   const [compact, setCompact] = useState(() => matchMedia("(max-width: 1100px)").matches);
   useEffect(() => {
@@ -815,6 +818,7 @@ export function App({ initial, exit }) {
                 song={song}
                 close={coverOpen ? closeCover : () => showLyrics(false)}
                 wide={wide}
+                openCover={openCover}
                 toggleWide={coverOpen ? undefined : toggleWide}
               />
             </div>
@@ -836,10 +840,7 @@ export function App({ initial, exit }) {
                 type="button"
                 class="nowTrack"
                 aria-label={"Open Now Playing for " + song.title}
-                onClick={(event) => {
-                  coverOrigin.current = event.currentTarget;
-                  setCoverOpen(true);
-                }}
+                onClick={openCover}
               >
                 <Cover song={song} />
                 <Label song={song} />

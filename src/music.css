@@ -933,6 +933,18 @@ dialog input {
   justify-content: flex-end;
   flex: none;
 }
+.lyrics .group .coverShortcut {
+  padding: 2px;
+  flex: none;
+}
+.coverShortcut[hidden] {
+  display: none;
+}
+.coverShortcut .cover {
+  width: 32px;
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
 .lyrics .syncToggle {
   white-space: nowrap;
   padding-inline: 8px;
