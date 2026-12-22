@@ -3,7 +3,7 @@ import { Button, Cover } from "./ui.jsx";
 import { video, inAd, currentId } from "./player.js";
 import { fetchLyrics, lookupTerms } from "./lyrics.js";
 
-function TimedLines({ lines, song, children }) {
+function TimedLines({ lines, song, renderActions }) {
   const box = useRef();
   const resumeTimer = useRef();
   const [active, highlight] = useState(-1);
@@ -71,6 +71,16 @@ function TimedLines({ lines, song, children }) {
     <>
       <div class="group">
         <div class="lineTools">
+          {sync ? (
+            <span>Choose the line playing now</span>
+          ) : (
+            <>
+              {offset !== 0 && <Button onClick={() => setOffset(0)}>Reset timing</Button>}
+              {!follow && <Button onClick={resume}>Follow playback</Button>}
+            </>
+          )}
+        </div>
+        {renderActions(
           <Button
             onClick={() => {
               clearTimeout(resumeTimer.current);
@@ -81,17 +91,8 @@ function TimedLines({ lines, song, children }) {
             aria-pressed={sync}
           >
             Adjust sync
-          </Button>
-          {sync ? (
-            <span>Choose the line playing now</span>
-          ) : (
-            <>
-              {offset !== 0 && <Button onClick={() => setOffset(0)}>Reset timing</Button>}
-              {!follow && <Button onClick={resume}>Follow playback</Button>}
-            </>
-          )}
-        </div>
-        {children}
+          </Button>,
+        )}
       </div>
       <div
         class="verses"
@@ -143,7 +144,7 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
       controller.abort();
     };
   }, [track_name, artist_name, attempt]);
-  const actions = (
+  const renderActions = (syncToggle) => (
     <>
       <Button class="coverShortcut" label="Show cover art" hidden={!toggleWide} onClick={openCover}>
         <Cover song={song} />
@@ -155,6 +156,7 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
           onClick={toggleWide}
         />
       )}
+      {syncToggle}
       <Button label={toggleWide ? "Close lyrics" : "Close Now Playing"} icon="X" onClick={close} />
     </>
   );
@@ -165,11 +167,9 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
       aria-label="Lyrics"
       data-unavailable={unavailable && !editing ? "true" : undefined}
     >
-      {!result?.lines?.length && <div class="group">{actions}</div>}
+      {!result?.lines?.length && <div class="group">{renderActions()}</div>}
       {result?.lines?.length ? (
-        <TimedLines song={song} lines={result.lines}>
-          {actions}
-        </TimedLines>
+        <TimedLines song={song} lines={result.lines} renderActions={renderActions} />
       ) : result?.plain ? (
         <div class="plain" tabIndex={0}>
           {result.plain}

@@ -945,22 +945,24 @@ dialog input {
   outline: 1px solid var(--line);
   outline-offset: -1px;
 }
-.lyrics .syncToggle {
+.lyrics .group .syncToggle {
   white-space: nowrap;
-  padding-inline: 8px;
+  padding-inline: 4px;
+  gap: 5px;
+  font-size: 12px;
 }
 .syncToggle::after {
   content: "";
-  width: 28px;
-  height: 16px;
-  border-radius: 8px;
+  width: 22px;
+  height: 12px;
+  border-radius: 6px;
   background:
-    radial-gradient(circle at 8px center, var(--white) 5px, transparent 6px),
+    radial-gradient(circle at 6px center, var(--white) 4px, transparent 4.5px),
     color-mix(in srgb, var(--text) 36%, transparent);
 }
 .syncToggle[aria-pressed="true"]::after {
   background:
-    radial-gradient(circle at 20px center, var(--white) 5px, transparent 6px), var(--accent);
+    radial-gradient(circle at 16px center, var(--white) 4px, transparent 4.5px), var(--accent);
 }
 .lyricStatus {
   margin: auto;
