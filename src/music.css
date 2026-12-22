@@ -929,8 +929,26 @@ dialog input {
   margin: 0;
   padding: 20px var(--space) 0;
 }
-.lyrics .group h2 {
-  flex: 1;
+.lyrics .group {
+  justify-content: flex-end;
+  flex: none;
+}
+.lyrics .syncToggle {
+  white-space: nowrap;
+  padding-inline: 8px;
+}
+.syncToggle::after {
+  content: "";
+  width: 28px;
+  height: 16px;
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 8px center, var(--white) 5px, transparent 6px),
+    color-mix(in srgb, var(--text) 36%, transparent);
+}
+.syncToggle[aria-pressed="true"]::after {
+  background:
+    radial-gradient(circle at 20px center, var(--white) 5px, transparent 6px), var(--accent);
 }
 .lyricStatus {
   margin: auto;
@@ -941,6 +959,8 @@ dialog input {
 }
 .lineTools {
   display: flex;
+  margin-right: auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   font-size: 13px;
@@ -1375,9 +1395,7 @@ footer {
 .listening:has(.album) .lyrics[data-unavailable] {
   display: contents;
 }
-.lyrics[data-unavailable] .group {
-  flex: none;
-}
+
 .listening:has(.album) .lyrics[data-unavailable] .group {
   position: absolute;
   inset: 12px 6vw auto;

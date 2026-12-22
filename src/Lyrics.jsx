@@ -3,7 +3,7 @@ import { Button } from "./ui.jsx";
 import { video, inAd, currentId } from "./player.js";
 import { fetchLyrics, lookupTerms } from "./lyrics.js";
 
-function TimedLines({ lines, song }) {
+function TimedLines({ lines, song, children }) {
   const box = useRef();
   const resumeTimer = useRef();
   const [active, highlight] = useState(-1);
@@ -69,25 +69,29 @@ function TimedLines({ lines, song }) {
   }
   return (
     <>
-      <div class="lineTools">
-        <Button
-          onClick={() => {
-            clearTimeout(resumeTimer.current);
-            align(!sync);
-            auto(sync);
-          }}
-          aria-pressed={sync}
-        >
-          {sync ? "Cancel sync" : "Adjust sync"}
-        </Button>
-        {sync ? (
-          <span>Choose the line playing now</span>
-        ) : (
-          <>
-            {offset !== 0 && <Button onClick={() => setOffset(0)}>Reset timing</Button>}
-            {!follow && <Button onClick={resume}>Follow playback</Button>}
-          </>
-        )}
+      <div class="group">
+        <div class="lineTools">
+          <Button
+            onClick={() => {
+              clearTimeout(resumeTimer.current);
+              align(!sync);
+              auto(sync);
+            }}
+            class="syncToggle"
+            aria-pressed={sync}
+          >
+            Adjust sync
+          </Button>
+          {sync ? (
+            <span>Choose the line playing now</span>
+          ) : (
+            <>
+              {offset !== 0 && <Button onClick={() => setOffset(0)}>Reset timing</Button>}
+              {!follow && <Button onClick={resume}>Follow playback</Button>}
+            </>
+          )}
+        </div>
+        {children}
       </div>
       <div
         class="verses"
@@ -139,6 +143,18 @@ export function Lyrics({ song, close, wide, toggleWide }) {
       controller.abort();
     };
   }, [track_name, artist_name, attempt]);
+  const actions = (
+    <>
+      {toggleWide && (
+        <Button
+          icon={wide ? "FoldHorizontal" : "UnfoldHorizontal"}
+          label={wide ? "Restore panels" : "Expand lyrics"}
+          onClick={toggleWide}
+        />
+      )}
+      <Button label={toggleWide ? "Close lyrics" : "Close Now Playing"} icon="X" onClick={close} />
+    </>
+  );
   const unavailable = result !== undefined && !result?.lines?.length && !result?.plain;
   return (
     <section
@@ -146,24 +162,11 @@ export function Lyrics({ song, close, wide, toggleWide }) {
       aria-label="Lyrics"
       data-unavailable={unavailable && !editing ? "true" : undefined}
     >
-      <div class="group">
-        <h2>Lyrics</h2>
-        <small>LRCLIB</small>
-        {toggleWide && (
-          <Button
-            icon={wide ? "FoldHorizontal" : "UnfoldHorizontal"}
-            label={wide ? "Restore panels" : "Expand lyrics"}
-            onClick={toggleWide}
-          />
-        )}
-        <Button
-          label={toggleWide ? "Close lyrics" : "Close Now Playing"}
-          icon="X"
-          onClick={close}
-        />
-      </div>
+      {!result?.lines?.length && <div class="group">{actions}</div>}
       {result?.lines?.length ? (
-        <TimedLines song={song} lines={result.lines} />
+        <TimedLines song={song} lines={result.lines}>
+          {actions}
+        </TimedLines>
       ) : result?.plain ? (
         <div class="plain" tabIndex={0}>
           {result.plain}
@@ -174,7 +177,7 @@ export function Lyrics({ song, close, wide, toggleWide }) {
             {result === undefined
               ? "Looking for lyrics…"
               : result?.error
-                ? "Couldn’t reach LRCLIB."
+                ? "Couldn’t load lyrics."
                 : result?.instrumental
                   ? "Instrumental track"
                   : "No matching lyrics for this video."}
