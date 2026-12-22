@@ -1300,6 +1300,8 @@ footer {
   width: var(--art-size);
 }
 .album .cover {
+  /* Match the video frame so titles at the edges remain visible. */
+  aspect-ratio: 16 / 9;
   width: 100%;
   border-radius: 16px;
   box-shadow: 0 16px 48px -12px var(--veil);
