@@ -1,4 +1,4 @@
-// Runs in the page world solely to reach YouTube's own desktop router.
+// Runs in the page world to reach YouTube's desktop router and player.
 // Acknowledge only when the router is ready. No extension APIs or storage here.
 document.addEventListener("refrain:watch", (event) => {
   const id = event.detail;
@@ -18,4 +18,16 @@ document.addEventListener("refrain:watch", (event) => {
     },
   });
   event.preventDefault();
+});
+
+// Read the ID and credits from one player snapshot during SPA transitions.
+document.addEventListener("refrain:read-track", () => {
+  const data = document.querySelector("#movie_player")?.getVideoData?.();
+  if (!data) return;
+  const { video_id, title, author } = data;
+  document.dispatchEvent(
+    new CustomEvent("refrain:track", {
+      detail: JSON.stringify([video_id, title, author]),
+    }),
+  );
 });

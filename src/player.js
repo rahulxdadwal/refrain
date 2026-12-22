@@ -11,13 +11,36 @@ export const session = async (state) => {
 export const video = () => document.querySelector("#movie_player video.html5-main-video");
 export const inAd = () => document.querySelector("#movie_player")?.classList.contains("ad-showing");
 export const currentId = () => fromLink(location.href);
-export function currentTrack() {
+export function currentTrack(selection) {
   const id = currentId();
-  const name = document
-    .querySelector("ytd-watch-metadata h1 yt-formatted-string, #above-the-fold #title h1")
-    ?.textContent.trim();
-  const by = document.querySelector("ytd-watch-metadata #owner #channel-name a")?.textContent;
-  return id ? track(id, name || document.title.replace(/ - YouTube.*$/, ""), by) : null;
+  if (!id) return null;
+  let snapshot;
+  function receive(event) {
+    if (typeof event.detail !== "string") return;
+    try {
+      snapshot = JSON.parse(event.detail);
+    } catch {
+      // Ignore malformed page events.
+    }
+  }
+  document.addEventListener("refrain:track", receive);
+  document.dispatchEvent(new Event("refrain:read-track"));
+  document.removeEventListener("refrain:track", receive);
+  if (Array.isArray(snapshot)) {
+    const [videoId, name, author] = snapshot;
+    if (
+      videoId === id &&
+      typeof name === "string" &&
+      name.trim() &&
+      typeof author === "string" &&
+      author.trim() &&
+      !inAd()
+    )
+      return track(id, name, author);
+  }
+  if (!snapshot && selection?.id === id && selection.artist !== "YouTube") return selection;
+  // The DOM title and the URL can belong to different videos.
+  return track(id, "YouTube video");
 }
 
 export function clock(seconds) {

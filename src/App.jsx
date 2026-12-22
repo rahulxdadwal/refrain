@@ -81,6 +81,8 @@ function ShelfTitle({ name }) {
 
 export function App({ initial, exit }) {
   const [lib, setLibrary] = useState(null);
+  const library = useRef(lib);
+  library.current = lib;
   const [state, set] = useState(() => ({
     view: "Home",
     past: [],
@@ -299,34 +301,33 @@ export function App({ initial, exit }) {
     const id = setInterval(check, 800);
     function check() {
       const v = video();
-      if (
-        moving.current ||
-        !v ||
-        inAd() ||
-        v.paused ||
-        v.currentTime < 0.1 ||
-        currentId() !== song.id
-      )
+      if (moving.current || !v || inAd() || currentId() !== song.id) return;
+      const actual = currentTrack(song);
+      if (!actual || actual.id !== song.id || actual.title === "YouTube video") return;
+      const item = { ...song, title: actual.title, artist: actual.artist };
+      if (item.title !== song.title || item.artist !== song.artist) {
+        change({ song: item });
         return;
-      // The watch page can still show the previous title after SPA navigation.
-      // Only fill missing metadata, never replace a known selection.
-      let item = song;
-      if (song.artist === "YouTube" || song.title === "YouTube video") {
-        const pageId = document
-          .querySelector("ytd-watch-flexy:not([hidden])")
-          ?.getAttribute("video-id");
-        if (pageId && pageId !== song.id) return;
-        const actual = currentTrack();
-        if (!actual || actual.title === "YouTube" || actual.title.startsWith("(")) return;
-        item = actual;
       }
+      // Paused videos still need correct credits, but don't count as plays.
+      if (v.paused || v.currentTime < 0.1) return;
       clearInterval(id);
-      if (item.title !== song.title || item.artist !== song.artist) change({ song: item });
-      save({ recent: mergeTracks([item], lib.recent).slice(0, 100) });
+
+      // Repair any stale saved labels for this exact video, preserving list order.
+      const { recent, favorites, lists } = library.current;
+      const stale = (entry) =>
+        entry.id === item.id && (entry.title !== item.title || entry.artist !== item.artist);
+      const repair = (entry) =>
+        stale(entry) ? { ...entry, title: item.title, artist: item.artist } : entry;
+      const patch = { recent: mergeTracks([item], recent).slice(0, 100) };
+      if (favorites.some(stale)) patch.favorites = favorites.map(repair);
+      if (lists.some((list) => list.tracks.some(stale)))
+        patch.lists = lists.map((list) => ({ ...list, tracks: list.tracks.map(repair) }));
+      save(patch);
     }
     check();
     return () => clearInterval(id);
-  }, [!!lib, song?.id]);
+  }, [!!lib, song?.id, song?.title, song?.artist]);
   useEffect(() => {
     if (!song) return;
     const id = setTimeout(
