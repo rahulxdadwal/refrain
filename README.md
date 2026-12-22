@@ -4,12 +4,12 @@ A personal music mode for **www.youtube.com** on desktop Chrome and Brave. It ke
 
 ## Install
 
-1. From a source checkout, install Node.js 22 or newer and run `npm ci && npm run build`. Skip this step if you already have the built `dist` folder.
+1. Open the [latest release](https://github.com/rahulxdadwal/refrain/releases/latest). Under **Assets**, download the versioned `Refrain-<version>.zip` file and extract it into a permanent folder. The **Source code** archives require a separate build.
 2. Open `chrome://extensions` or `brave://extensions` and enable **Developer mode**.
-3. Click **Load unpacked** and choose the folder containing the built `manifest.json` and `music.js` (locally, `dist`). Keep that folder in place.
+3. Click **Load unpacked** and choose the extracted folder containing `manifest.json` and `music.js`. Keep that folder in place.
 4. Refresh any open YouTube tabs. Click **Music mode** in the YouTube header or use the Refrain toolbar action. Choose **Back to YouTube** to leave the mode.
 
-After rebuilding, click **Reload** on the extension card and refresh YouTube.
+**Updating an existing installation?** Replace the files inside the same extension folder, click **Reload** on the Refrain card, then refresh YouTube. Removing the extension deletes your local library.
 
 ## Listening
 
@@ -49,6 +49,8 @@ The content script runs only on https://www.youtube.com/. Search requests go dir
 This is an independent browser customization. It does not extract audio, download music or provide Premium entitlements. Playback depends on YouTube and the browser. Page changes can break search parsing, video positioning or suggestions. If a video needs sign-in, consent or age verification, return to YouTube to complete that step.
 
 ## Development
+
+With Node.js 22 or newer, run `npm ci && npm run build` from the source checkout. Load the resulting `dist` folder using the steps above. After rebuilding, reload the extension and refresh YouTube.
 
 Run `npx playwright install chromium` once or set `CHROME_PATH` to a Chrome for Testing executable. Run `npm test` to rebuild and execute unit and isolated extension tests. Tests use a local fixture and a disposable browser profile. Live playback requires a separate smoke test on YouTube.
 
