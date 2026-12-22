@@ -63,3 +63,14 @@ test("retry fielded results with free text but keep artist validation", async (t
   );
   assert.equal(match.lines[0].time, 1);
 });
+
+test("label uploads use the first pipe credit for both display and lyrics", () => {
+  const title = "Raataan Kaaliyan (Official Video) | Parmish Verma | Laddi Chahal";
+  const song = track("abcdefghijk", title, "SDA Studios");
+  assert.equal(song.title, "Raataan Kaaliyan");
+  assert.equal(song.artist, "Parmish Verma");
+  assert.deepEqual(lookupTerms({ title, artist: "SDA Studios" }), {
+    track_name: song.title,
+    artist_name: song.artist,
+  });
+});

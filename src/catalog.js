@@ -20,6 +20,17 @@ export function fromLink(input) {
 // instead of "Artist - Song". Also repair entries saved by older builds.
 export function resolveCredits(song) {
   const [format, singer] = song.title.split("|").map((part) => part.trim());
+  // Label uploads often put the performer immediately after the format.
+  const name = format
+    .replace(/\s*[(\[]official\s+(?:(?:music\s+)?video|audio|visuali[zs]er)[)\]]$/i, "")
+    .trim();
+  if (
+    name &&
+    name !== format &&
+    singer &&
+    !/^(?:official|lyrics?|out now|full video|\d{4})\b/i.test(singer)
+  )
+    return { ...song, title: name, artist: singer };
   if (
     !/^(?:official\s+)?(?:lyrical|lyrics?|lyric video|music video|audio|video song|video)\b/i.test(
       format,
