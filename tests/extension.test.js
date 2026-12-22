@@ -275,6 +275,7 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
       assert.ok(await toggle.locator(".cover").isVisible());
       assert.equal(await album.locator("strong").innerText(), "Starboy");
       const art = await album.locator(".cover").boundingBox();
+      assert.ok(Math.abs(art.width / art.height - 16 / 9) < 0.01);
       const text = await lyrics.boundingBox();
       const player = await app.locator("footer").boundingBox();
       assert.ok(width === 390 ? art.y + art.height <= text.y : art.x + art.width <= text.x);
@@ -413,6 +414,45 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await button("Dark mode").waitFor();
     const remove = app.locator("aside").getByRole("button", { name: "Remove from queue" });
     for (let i = 0; i < before.length; i++) await remove.first().click();
+    await worker.evaluate(async () => {
+      const stale = { id: "abcdefghijk", title: "NOOR MAHAL", artist: "Chani Nattan" };
+      await chrome.storage.local.set({
+        favorites: [stale],
+        lists: [{ id: "test", name: "Test", tracks: [stale] }],
+      });
+    });
+    // Navigation can change the URL before the player updates its metadata.
+    await page.evaluate(() => {
+      const player = document.querySelector("#movie_player");
+      player.getVideoData = () => ({
+        video_id: "H5v3kku4y6Q",
+        title: "NOOR MAHAL",
+        author: "Chani Nattan",
+      });
+      const canvas = document.createElement("canvas");
+      const video = player.querySelector("video");
+      video.srcObject = canvas.captureStream(20);
+      video.muted = true;
+      setInterval(() => canvas.getContext("2d").fillRect(0, 0, 1, 1), 50);
+      video.play();
+      history.pushState({}, "", "/watch?v=abcdefghijk");
+      document.dispatchEvent(new Event("yt-navigate-finish"));
+    });
+    await toggle.getByText("YouTube video").waitFor();
+    await page.locator("#movie_player").evaluate((player) => {
+      player.getVideoData = () => ({
+        video_id: "abcdefghijk",
+        title: "Haye Mera Dil",
+        author: "Alfaaz",
+      });
+    });
+    await toggle.getByText("Haye Mera Dil").waitFor();
+    await button("Recently played").click();
+    await button("Play Haye Mera Dil").waitFor();
+    const repaired = await worker.evaluate(() => chrome.storage.local.get(["favorites", "lists"]));
+    assert.equal(repaired.favorites[0].title, "Haye Mera Dil");
+    assert.equal(repaired.lists[0].tracks[0].artist, "Alfaaz");
+    assert.match(await toggle.locator("img").getAttribute("src"), /\/abcdefghijk\//);
     await button("Search for a track").click();
     assert.ok(await app.locator("header input").evaluate((el) => el.matches(":focus")));
     await button("Back to YouTube").click();
