@@ -50,6 +50,13 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
         });
       }
       if (u.hostname !== "www.youtube.com") return r.abort();
+      if (u.pathname === "/api/timedtext") {
+        assert.equal(u.searchParams.get("fmt"), "json3");
+        assert.equal(u.searchParams.get("lang"), "pa");
+        return r.fulfill({
+          json: { events: [{ tStartMs: 1200, segs: [{ utf8: "Caption line" }] }] },
+        });
+      }
       if (u.pathname === "/results") return r.fulfill({ status: 503, body: "" });
       const player =
         u.pathname === "/watch"
@@ -453,6 +460,40 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     assert.equal(repaired.favorites[0].title, "Haye Mera Dil");
     assert.equal(repaired.lists[0].tracks[0].artist, "Alfaaz");
     assert.match(await toggle.locator("img").getAttribute("src"), /\/abcdefghijk\//);
+    // Simulate the watch page changing before the old player response is replaced.
+    await page.locator("#movie_player").evaluate((player) => {
+      player.getPlayerResponse = () => ({
+        videoDetails: { videoId: "H5v3kku4y6Q", shortDescription: "Lyrics:\nPrevious\nVideo" },
+      });
+    });
+    await button("Lyrics").click();
+    await app.getByText("No matching lyrics for this video.").waitFor();
+    await button("Close lyrics").click();
+    await page.locator("#movie_player").evaluate((player) => {
+      player.getPlayerResponse = () => ({
+        videoDetails: { videoId: "abcdefghijk", shortDescription: player.dataset.description },
+        captions: {
+          playerCaptionsTracklistRenderer: {
+            captionTracks: [
+              {
+                kind: "asr",
+                baseUrl: "https://www.youtube.com/api/timedtext?v=abcdefghijk&lang=en",
+              },
+              { baseUrl: "https://www.youtube.com/api/timedtext?v=abcdefghijk&lang=pa" },
+            ],
+          },
+        },
+      });
+      player.dataset.description = "LYRICS:\nFirst verse\nSecond verse\n#Promo";
+    });
+    await button("Lyrics").click();
+    await app.locator(".plain").waitFor();
+    assert.equal(await app.locator(".plain").textContent(), "First verse\nSecond verse");
+    await button("Close lyrics").click();
+    await page.locator("#movie_player").evaluate((player) => delete player.dataset.description);
+    await button("Lyrics").click();
+    await button("Caption line").waitFor();
+    await page.keyboard.press("Escape");
     await button("Search for a track").click();
     assert.ok(await app.locator("header input").evaluate((el) => el.matches(":focus")));
     await button("Back to YouTube").click();

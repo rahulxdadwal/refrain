@@ -1,3 +1,4 @@
+import { youtubeLyrics } from "./youtubeLyrics.js";
 import { resolveCredits } from "./catalog.js";
 // YouTube video titles frequently include credits that aren't part of the song name.
 export function lookupTerms(input) {
@@ -7,7 +8,12 @@ export function lookupTerms(input) {
   const credit = song.title.match(
     /^(.+?)\s*[(\[]official\s+(?:audio|(?:music\s+)?video)[)\]]\s*(?!\s*(?:ft\.?|feat\.?|featuring)\s)([\p{L}\p{N}][^|]{0,60})\|/iu,
   );
-  const title = credit?.[1] ?? song.title;
+  // Some artists put their channel name after the song, followed by a hook.
+  const reversed = song.title.match(/^(.+?)\s*[-–—]\s*([^([|]+?)(?=\s*[(\[|]|$)/u);
+  const title =
+    reversed && normalize(reversed[2]) === normalize(song.artist)
+      ? reversed[1]
+      : (credit?.[1] ?? song.title);
   const artist = credit?.[2] ?? song.artist;
   return {
     track_name: primary(
@@ -55,7 +61,7 @@ export function chooseLyrics(hits, terms, duration) {
     .sort((a, b) => rank(b) - rank(a))[0];
 }
 
-export async function fetchLyrics(terms, duration, signal) {
+async function lrclibLyrics(terms, duration, signal) {
   if (!terms.track_name || !terms.artist_name || terms.artist_name === "YouTube") return null;
   async function search(params) {
     const response = await fetch("https://lrclib.net/api/search?" + new URLSearchParams(params), {
@@ -79,4 +85,18 @@ export async function fetchLyrics(terms, duration, signal) {
   if (!hit) return null;
   const lines = parseLyrics(hit.syncedLyrics || "");
   return { lines, plain: hit.plainLyrics, instrumental: hit.instrumental };
+}
+
+export async function fetchLyrics(terms, duration, signal, videoId) {
+  let error;
+  try {
+    const result = await lrclibLyrics(terms, duration, signal);
+    if (result?.lines.length || result?.plain || result?.instrumental) return result;
+  } catch (cause) {
+    signal.throwIfAborted();
+    error = cause;
+  }
+  const fallback = await youtubeLyrics(videoId, signal);
+  if (!fallback && error) throw error;
+  return fallback;
 }

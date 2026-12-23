@@ -11,9 +11,7 @@ export const session = async (state) => {
 export const video = () => document.querySelector("#movie_player video.html5-main-video");
 export const inAd = () => document.querySelector("#movie_player")?.classList.contains("ad-showing");
 export const currentId = () => fromLink(location.href);
-export function currentTrack(selection) {
-  const id = currentId();
-  if (!id) return null;
+function playerSnapshot(type) {
   let snapshot;
   function receive(event) {
     if (typeof event.detail !== "string") return;
@@ -23,9 +21,22 @@ export function currentTrack(selection) {
       // Ignore malformed page events.
     }
   }
-  document.addEventListener("refrain:track", receive);
-  document.dispatchEvent(new Event("refrain:read-track"));
-  document.removeEventListener("refrain:track", receive);
+  document.addEventListener("refrain:" + type, receive);
+  document.dispatchEvent(new Event("refrain:read-" + type));
+  document.removeEventListener("refrain:" + type, receive);
+  return snapshot;
+}
+
+export function lyricSources(id) {
+  if (!id || id !== currentId()) return null;
+  const snapshot = playerSnapshot("lyrics");
+  return snapshot?.videoId === id ? snapshot : null;
+}
+
+export function currentTrack(selection) {
+  const id = currentId();
+  if (!id) return null;
+  const snapshot = playerSnapshot("track");
   if (Array.isArray(snapshot)) {
     const [videoId, name, author] = snapshot;
     if (

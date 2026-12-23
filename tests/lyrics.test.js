@@ -74,3 +74,49 @@ test("label uploads use the first pipe credit for both display and lyrics", () =
     artist_name: song.artist,
   });
 });
+
+import { captionLines, descriptionLyrics } from "../src/youtubeLyrics.js";
+
+test("Dusky uses the channel credit, excluding the hook and visualizer label", () => {
+  const song = track(
+    "acnHDzmxwyc",
+    "DUSKY- SAJJN ( TERE SUIT VAKHI TO TANG NI ) OFFICIAL VISUALS) | NEW PUNJABI MUSIC 2026",
+    "SAJJN",
+  );
+  assert.deepEqual(lookupTerms(song), { track_name: "DUSKY", artist_name: "SAJJN" });
+  assert.equal(
+    lookupTerms({ title: "Half-Life (Live)", artist: "Band" }).track_name,
+    "Half-Life (Live)",
+  );
+});
+
+test("description lyrics preserve stanzas and exclude credits and promotions", () => {
+  const credits = "Singer / Lyrics / Composer - Artist\nMusic - Artist\nVisuals - Studio";
+  assert.equal(descriptionLyrics(credits), null);
+  assert.equal(descriptionLyrics("Lyrics:\nArtist\nhttps://example.com"), null);
+  assert.equal(
+    descriptionLyrics(
+      credits +
+        "\n\nLYRICS:\r\n\nFirst line  \nSecond line\n\n\nThird line\n\nMarketed & Distributed by Label\nhttps://example.com",
+    ),
+    "First line\nSecond line\n\nThird line",
+  );
+});
+
+test("caption timing uses seconds and ignores formatting and music-only cues", () => {
+  assert.deepEqual(
+    captionLines({
+      events: [
+        { tStartMs: 0 },
+        { tStartMs: 200, segs: [{ utf8: "[Music]" }] },
+        { tStartMs: 500, segs: [{ utf8: "\n" }] },
+        { tStartMs: 1450, segs: [{ utf8: "Two" }, { utf8: " words" }] },
+        { tStartMs: 1000, segs: [{ utf8: "First" }] },
+      ],
+    }),
+    [
+      { time: 1, text: "First" },
+      { time: 1.45, text: "Two words" },
+    ],
+  );
+});

@@ -131,7 +131,7 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
     const controller = new AbortController();
     set(undefined);
     const timer = setTimeout(() => {
-      fetchLyrics({ track_name, artist_name }, video()?.duration || 0, controller.signal)
+      fetchLyrics({ track_name, artist_name }, video()?.duration || 0, controller.signal, song.id)
         .then((data) => {
           if (!controller.signal.aborted) set(data);
         })
@@ -143,7 +143,7 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [track_name, artist_name, attempt]);
+  }, [song.id, track_name, artist_name, attempt]);
   const renderActions = (syncToggle) => (
     <>
       <Button class="coverShortcut" label="Show cover art" hidden={!toggleWide} onClick={openCover}>

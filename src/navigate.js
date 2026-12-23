@@ -31,3 +31,22 @@ document.addEventListener("refrain:read-track", () => {
     }),
   );
 });
+
+// Read description and caption metadata only when the lyrics lookup needs them.
+document.addEventListener("refrain:read-lyrics", () => {
+  const player = document.querySelector("#movie_player");
+  const response = player?.getPlayerResponse?.() ?? window.ytInitialPlayerResponse;
+  const details = response?.videoDetails;
+  if (!details) return;
+  const tracks = response.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
+  const track = tracks.find((t) => t.kind !== "asr") ?? tracks[0];
+  document.dispatchEvent(
+    new CustomEvent("refrain:lyrics", {
+      detail: JSON.stringify({
+        videoId: details.videoId,
+        description: details.shortDescription,
+        captionUrl: track?.baseUrl,
+      }),
+    }),
+  );
+});

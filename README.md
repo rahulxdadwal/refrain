@@ -40,7 +40,7 @@ Drag the vertical grips toward the screen edges to fold the library or queue. Dr
 
 Click the speech bubble beside the heart on the floating player. Timed lyrics follow playback. Seeking in either player or clicking a line immediately resumes tracking. Scroll to browse, then pause scrolling for three seconds to return to the current line, or choose **Follow playback** to return sooner. For a video with a longer intro, turn on **Adjust sync** and click the line you hear. Toggle it off to cancel. The offset applies while this view stays open for this track. Press Escape to return to your library.
 
-While the lyrics view is open, Refrain sends the song title and artist to [LRCLIB](https://lrclib.net/) without cookies or a referrer. The request runs independently of playback. Some tracks only have plain text or no match, and timing or matches may differ for alternate recordings. YouTube ads pause lyric tracking.
+While the lyrics view is open, Refrain sends the song title and artist to [LRCLIB](https://lrclib.net/) without cookies or a referrer. The request runs independently of playback. If LRCLIB has no match or is unavailable, Refrain looks for a labeled lyrics section in the current YouTube description, then requests timed captions from YouTube. Description lyrics are untimed. Captions may be auto-generated and can contain mistakes. Some tracks have no lyrics from either source. YouTube ads pause lyric tracking.
 
 ## Privacy and limitations
 
