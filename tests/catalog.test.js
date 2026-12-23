@@ -8,6 +8,7 @@ const b = track("12345678901", "Blue", "Artist - Topic");
 test("recognizes YouTube links without accepting arbitrary hosts or malformed IDs", () => {
   for (const url of [
     "https://youtu.be/abcdefghijk?t=22",
+    "https://m.youtube.com/watch?feature=share&v=abcdefghijk&t=42s",
     "https://www.youtube.com/watch?v=abcdefghijk&list=abc",
   ])
     assert.equal(fromLink(url), a.id);
@@ -15,6 +16,8 @@ test("recognizes YouTube links without accepting arbitrary hosts or malformed ID
     "not a link",
     "https://example.com/watch?v=abcdefghijk",
     "https://youtu.be/bad",
+    "https://www.youtube.com.example.com/watch?v=abcdefghijk",
+    "https://www.youtube.com/watch?list=abcdefghijk",
   ])
     assert.equal(fromLink(url), null);
 });
