@@ -19,6 +19,19 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/*", (r) => {
       const u = new URL(r.request().url());
+      if (u.hostname === "i.ytimg.com" && u.pathname.endsWith("/maxresdefault.jpg")) {
+        // Square art with colored side bars vs a wide image with content at the edge.
+        const padded = u.pathname.includes("/TUVcZfQe-Kw/");
+        return r.fulfill({
+          contentType: "image/svg+xml",
+          headers: { "access-control-allow-origin": "*" },
+          body: `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540">
+            <rect width="960" height="540" fill="#203c4b"/>
+            <rect x="210" width="540" height="540" fill="#121820"/>
+            ${padded ? "" : '<rect x="10" y="90" width="160" height="70" fill="white"/>'}
+          </svg>`,
+        });
+      }
       if (u.hostname === "lrclib.net") {
         const trackName = u.searchParams.get("track_name");
         if (trackName === "As It Was" && !failedOnce) {
@@ -281,6 +294,7 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
       assert.equal(await toggle.getAttribute("aria-expanded"), "true");
       assert.ok(await toggle.locator(".cover").isVisible());
       assert.equal(await album.locator("strong").innerText(), "Starboy");
+      await album.locator("img").evaluate((img) => img.decode());
       const art = await album.locator(".cover").boundingBox();
       assert.ok(Math.abs(art.width / art.height - 16 / 9) < 0.01);
       const text = await lyrics.boundingBox();
@@ -364,9 +378,11 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await app.getByText("No matching lyrics for this video.").waitFor();
     assert.equal(await app.locator(".lyricSearch").count(), 0);
     await toggle.click();
+    await album.locator("img[data-square]").waitFor();
     for (const width of [390, 1340]) {
       await page.setViewportSize({ width, height: 840 });
       const cover = await album.locator(".cover").boundingBox();
+      assert.ok(Math.abs(cover.width - cover.height) < 1);
       assert.ok(Math.abs(cover.x + cover.width / 2 - width / 2) < 1);
       assert.ok(cover.y + cover.height < (await button("Search lyrics").boundingBox()).y);
     }
