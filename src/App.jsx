@@ -809,7 +809,7 @@ export function App({ initial, exit }) {
               {coverOpen && (
                 <section class="album" aria-label="Now playing">
                   <Button label="Collapse artwork" onClick={closeCover}>
-                    <Cover song={song} large />
+                    <Cover song={song} large album />
                   </Button>
                   <Label song={song} />
                 </section>

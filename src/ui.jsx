@@ -102,12 +102,47 @@ export function Button({ icon, label, size, filled, children, ...props }) {
 }
 export const art = (song, large = false) =>
   "https://i.ytimg.com/vi/" + song.id + "/" + (large ? "maxresdefault" : "hqdefault") + ".jpg";
-export function Cover({ song, large }) {
+// A centered 54px square in a 96×54 frame leaves 21px on each side.
+// Only crop when both side bands are flat and end at the square's edges.
+function detectSquareCover({ currentTarget: img }) {
+  if (img.naturalWidth === img.naturalHeight) {
+    img.dataset.square = "";
+    return;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = 96;
+  canvas.height = 54;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  // hqdefault has an extra black strip above and below the video frame.
+  const height = Math.min(img.naturalHeight, (img.naturalWidth * 9) / 16);
+  ctx.drawImage(img, 0, (img.naturalHeight - height) / 2, img.naturalWidth, height, 0, 0, 96, 54);
+  const { data } = ctx.getImageData(0, 0, 96, 54);
+  const differs = (a, b) => [0, 1, 2].some((c) => Math.abs(data[a + c] - data[b + c]) > 12);
+  for (const side of [0, 95]) {
+    const reference = (96 * 27 + side) * 4;
+    let edge = 0;
+    const step = side ? -4 : 4;
+    for (let y = 2; y < 52; y++) {
+      const start = (96 * y + side) * 4;
+      for (const x of [2, 10, 19]) {
+        if (differs(start + x * step, reference)) return;
+      }
+      if (differs(start + 22 * step, reference)) edge++;
+    }
+    if (edge < 10) return;
+  }
+  img.dataset.square = "";
+}
+
+export function Cover({ song, large, album }) {
   return (
     <span class="cover">
       <Icon name="Music2" />
       <img
         key={song.id}
+        crossOrigin={album ? "anonymous" : undefined}
+        onLoad={album ? detectSquareCover : undefined}
         src={art(song, large)}
         alt=""
         onError={(e) => {
