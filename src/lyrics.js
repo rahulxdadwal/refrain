@@ -15,9 +15,38 @@ function catalogTitle(title) {
   return /^sunn?\s+raha\s+hai(?:\s+na\s+tu)?$/i.test(title) ? "Sunn Raha Hai" : title;
 }
 
+// Speed labels often occupy their own credit field between song and singer.
+function speedEdit(title) {
+  const parts = title.split("|").map((part) => part.trim());
+  const tag =
+    /(?:^|\s*[(\[]|\s+[-–—]\s+)\s*(slowed(?:\s+down)?|sped\s*up)(?:\s*(?:\+|&|and)?\s*reverb(?:ed)?)?\s*[)\]]?$/i;
+  const index = parts.findIndex((part) => tag.test(part));
+  if (index < 0) return null;
+  const match = parts[index].match(tag);
+  parts[index] = parts[index].slice(0, match.index).trim();
+  const [track, credit] = parts.filter(Boolean);
+  if (!track) return null;
+  return { track, credit, speed: /^slowed/i.test(match[1]) ? "slowed" : "sped" };
+}
+
+export function fitPlayback(lines, originalDuration, duration, speed) {
+  if (!lines?.length || !speed) return lines;
+  const ratio = duration / originalDuration;
+  if (
+    !(speed === "slowed"
+      ? ratio > 1.02 && ratio <= 1.6
+      : speed === "sped" && ratio < 0.98 && ratio >= 0.65)
+  )
+    return lines;
+  return lines.map((line) => ({ ...line, time: line.time * ratio }));
+}
+
 // YouTube video titles frequently include credits that aren't part of the song name.
 export function lookupTerms(input) {
-  const song = resolveCredits(input);
+  const edit = speedEdit(input.title);
+  const song = edit
+    ? { title: edit.track, artist: edit.credit || input.artist }
+    : resolveCredits(input);
   // Movie uploads mix film, cast and singer credits after the title.
   const film = song.title.match(/^(.+?)\s*[(\[]full\s+(?:video\s+)?song[)\]]\s*\|/i);
   if (film) return { track_name: catalogTitle(film[1].trim()), artist_name: "" };
@@ -34,6 +63,7 @@ export function lookupTerms(input) {
       : (credit?.[1] ?? song.title);
   const artist = credit?.[2] ?? song.artist;
   return {
+    ...(edit && { speed: edit.speed }),
     track_name: catalogTitle(
       primary(
         title
@@ -173,13 +203,19 @@ async function lrclibLyrics(terms, duration, signal, automatic) {
   }
   if (!hit) return null;
   const lines = parseLyrics(hit.syncedLyrics || "");
-  return { lines, plain: hit.plainLyrics, instrumental: hit.instrumental };
+  return {
+    lines,
+    plain: hit.plainLyrics,
+    instrumental: hit.instrumental,
+    originalDuration: hit.duration,
+  };
 }
 
 export async function fetchLyrics(terms, duration, signal, videoId, { automatic = false } = {}) {
   let error, result;
   try {
-    result = await lrclibLyrics(terms, duration, signal, automatic);
+    const { speed, ...query } = terms;
+    result = await lrclibLyrics(query, duration, signal, automatic && !speed);
     if (result?.lines.length || result?.instrumental) return result;
   } catch (cause) {
     signal.throwIfAborted();
