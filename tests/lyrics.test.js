@@ -323,3 +323,56 @@ test("a matching runtime beats a much longer synced namesake across search index
   const result = await fetchLyrics(terms, 210, new AbortController().signal);
   assert.equal(result.plain, "Right");
 });
+
+import { fitPlayback } from "../src/lyrics.js";
+test("speed edits keep the credited singer even when another version matches playback length", async (t) => {
+  const terms = lookupTerms({
+    title: "Nit Khair Manga | [Slowed+Reverb] | Rahat Fateh Ali Khan",
+    artist: "Pleasure",
+  });
+  assert.deepEqual(terms, {
+    track_name: "Nit Khair Manga",
+    artist_name: "Rahat Fateh Ali Khan",
+    speed: "slowed",
+  });
+  const other = {
+    trackName: "Nit Khair Manga",
+    artistName: "Hans Raj Hans",
+    duration: 274,
+    syncedLyrics: "[00:02]Wrong",
+  };
+  const correct = {
+    ...other,
+    artistName: terms.artist_name,
+    duration: 230,
+    syncedLyrics: "[00:10]Example",
+  };
+  let hits = [other, correct];
+  const queries = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    queries.push(new URL(url).searchParams);
+    return Response.json(hits);
+  });
+  const fetchEdit = () =>
+    fetchLyrics(terms, 274, new AbortController().signal, undefined, { automatic: true });
+  const result = await fetchEdit();
+  assert.equal(result.lines[0].text, "Example");
+  assert.equal(queries[0].get("artist_name"), terms.artist_name);
+  assert.equal(queries[0].has("speed"), false);
+  hits = [other];
+  assert.equal(await fetchEdit(), null);
+});
+
+test("scale timestamps only for compatible speed edits with known durations", () => {
+  const lines = [{ time: 50, text: "Fixture" }];
+  assert.equal(fitPlayback(lines, 200, 240, "slowed")[0].time, 60);
+  assert.equal(fitPlayback(lines, 200, 160, "sped")[0].time, 40);
+  assert.equal(fitPlayback(lines, 200, 240), lines);
+  assert.equal(fitPlayback(lines, undefined, 240, "slowed"), lines);
+  assert.equal(fitPlayback(lines, 200, 160, "slowed"), lines);
+  assert.deepEqual(lookupTerms({ title: "Night Fall (Sped Up) | North", artist: "Uploader" }), {
+    track_name: "Night Fall",
+    artist_name: "North",
+    speed: "sped",
+  });
+});

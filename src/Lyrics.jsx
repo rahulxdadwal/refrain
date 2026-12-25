@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Button, Cover } from "./ui.jsx";
 import { video, inAd, currentId } from "./player.js";
-import { estimateLines, fetchLyrics, lookupTerms } from "./lyrics.js";
+import { estimateLines, fetchLyrics, fitPlayback, lookupTerms } from "./lyrics.js";
 
 function TimedLines({ lines, song, renderActions, estimated }) {
   const box = useRef();
@@ -125,16 +125,24 @@ function TimedLines({ lines, song, renderActions, estimated }) {
 export function Lyrics({ song, close, wide, toggleWide, openCover }) {
   const [editing, edit] = useState(false);
   const [manual, correct] = useState(null);
-  const { track_name, artist_name } = manual ?? lookupTerms(song);
+  const detected = lookupTerms(song);
+  const { speed } = detected;
+  const { track_name, artist_name } = manual ?? detected;
   const [attempt, retry] = useState(0);
   const [result, set] = useState();
   useEffect(() => {
     const controller = new AbortController();
     set(undefined);
     const timer = setTimeout(() => {
-      fetchLyrics({ track_name, artist_name }, video()?.duration || 0, controller.signal, song.id, {
-        automatic: !manual,
-      })
+      fetchLyrics(
+        { track_name, artist_name, speed },
+        video()?.duration || 0,
+        controller.signal,
+        song.id,
+        {
+          automatic: !manual,
+        },
+      )
         .then((data) => {
           if (!controller.signal.aborted) set(data);
         })
@@ -146,11 +154,11 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [song.id, track_name, artist_name, attempt, manual]);
+  }, [song.id, track_name, artist_name, speed, attempt, manual]);
   const [duration, setDuration] = useState(0);
   const plain = result?.lines?.length ? null : result?.plain;
   useEffect(() => {
-    if (!plain) return;
+    if (!plain && !speed) return;
     function update() {
       if (!inAd() && currentId() === song.id) setDuration(video()?.duration || 0);
     }
@@ -161,10 +169,13 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
       document.removeEventListener("durationchange", update, true);
       document.removeEventListener("playing", update, true);
     };
-  }, [plain, song.id]);
+  }, [plain, speed, song.id]);
   const lines = useMemo(
-    () => (plain ? estimateLines(plain, duration) : result?.lines),
-    [plain, duration, result],
+    () =>
+      plain
+        ? estimateLines(plain, duration)
+        : fitPlayback(result?.lines, result?.originalDuration, duration, speed),
+    [plain, duration, result, speed],
   );
   const renderActions = (syncToggle) => (
     <>
@@ -178,6 +189,9 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
           onClick={toggleWide}
         />
       )}
+      {!editing && (lines?.length || plain) && (
+        <Button icon="Search" label="Search lyrics" onClick={() => edit(true)} />
+      )}
       {syncToggle}
       <Button label={toggleWide ? "Close lyrics" : "Close Now Playing"} icon="X" onClick={close} />
     </>
@@ -189,30 +203,37 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
       aria-label="Lyrics"
       data-unavailable={unavailable && !editing ? "true" : undefined}
     >
-      {!lines?.length && <div class="group">{renderActions()}</div>}
-      {lines?.length ? (
-        <TimedLines song={song} lines={lines} estimated={!!plain} renderActions={renderActions} />
-      ) : result?.plain ? (
+      {(editing || !lines?.length) && <div class="group">{renderActions()}</div>}
+      {!editing && lines?.length ? (
+        <TimedLines
+          song={song}
+          lines={lines}
+          estimated={!!plain || lines !== result.lines}
+          renderActions={renderActions}
+        />
+      ) : !editing && result?.plain ? (
         <div class="plain" tabIndex={0}>
           {result.plain}
         </div>
       ) : (
         <div class="lyricStatus">
           <p role="status">
-            {result === undefined
-              ? "Looking for lyrics…"
-              : result?.error
-                ? "Couldn’t load lyrics."
-                : result?.instrumental
-                  ? "Instrumental track"
-                  : "No matching lyrics for this video."}
+            {editing
+              ? "Search lyrics"
+              : result === undefined
+                ? "Looking for lyrics…"
+                : result?.error
+                  ? "Couldn’t load lyrics."
+                  : result?.instrumental
+                    ? "Instrumental track"
+                    : "No matching lyrics for this video."}
           </p>
           {unavailable && !editing && (
             <Button class="findLyrics" icon="Search" size={16} onClick={() => edit(true)}>
               Search lyrics
             </Button>
           )}
-          {unavailable && editing && (
+          {editing && (
             <form
               class="lyricSearch"
               onSubmit={(event) => {
@@ -239,7 +260,7 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
                 name="artist"
                 aria-label="Artist (optional)"
                 placeholder="Artist (optional)"
-                defaultValue={manual?.artist_name ?? ""}
+                defaultValue={manual?.artist_name ?? (speed ? artist_name : "")}
               />
               <div class="actions">
                 <Button onClick={() => edit(false)}>Cancel</Button>
