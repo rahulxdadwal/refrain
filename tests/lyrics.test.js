@@ -152,3 +152,174 @@ test("estimated timing skips breaks and waits for a finite duration", () => {
     { text: "A", time: 60 },
   ]);
 });
+
+test("title-only searches omit artist and retry with just the title", async (t) => {
+  const title = "kabhi jo badal barse";
+  const queries = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const params = new URL(url).searchParams;
+    queries.push(Object.fromEntries(params));
+    return Response.json(
+      params.has("q")
+        ? [
+            { trackName: "Other song", artistName: "North", syncedLyrics: "[00:00]Wrong" },
+            {
+              trackName: "Kabhi Jo Badal Barse",
+              artistName: "South",
+              syncedLyrics: "[00:01]Example",
+            },
+          ]
+        : [],
+    );
+  });
+  const result = await fetchLyrics(
+    { track_name: title, artist_name: "" },
+    200,
+    new AbortController().signal,
+  );
+  assert.deepEqual(queries, [{ track_name: title }, { q: title }]);
+  assert.equal(result.lines[0].text, "Example");
+});
+
+test("full song uploads search by title without treating the uploader or film as a singer", () => {
+  const terms = lookupTerms({
+    title: "Sun Raha hai Na Tu (Full Song) | Aashiqui 2 | Arijit Singh | Aditya Roy Kapur",
+    artist: "VIRAT",
+  });
+  assert.deepEqual(terms, { track_name: "Sunn Raha Hai", artist_name: "" });
+  const hit = {
+    trackName: 'Sun Raha Hai Na Tu (From "Aashiqui 2")',
+    artistName: "Example",
+    plainLyrics: "Example",
+    duration: 230,
+  };
+  assert.equal(chooseLyrics([hit], terms, 230), hit);
+});
+
+test("title-only hook searches select the closest synced recording and respect explicit artist", async (t) => {
+  const hits = [315, 390].map((duration, i) => ({
+    duration,
+    trackName: "Sunn Raha Hai",
+    artistName: i ? "Ankit Tiwari" : "Shreya Ghoshal",
+    syncedLyrics: "[00:01]Fixture " + i,
+  }));
+  const queries = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    queries.push(Object.fromEntries(new URL(url).searchParams));
+    return Response.json(hits);
+  });
+  for (const [title, duration, artist, expected] of [
+    ["Sun Raha hai Na Tu", 392, "", 1],
+    ["Sunn Raha Hai Na Tu", 315, "", 0],
+    ["Sun Raha Hai", 315, "Ankit Tiwari", 1],
+  ]) {
+    const result = await fetchLyrics(
+      { track_name: title, artist_name: artist },
+      duration,
+      new AbortController().signal,
+    );
+    assert.equal(result.lines[0].text, "Fixture " + expected);
+    assert.deepEqual(queries.pop(), {
+      track_name: "Sunn Raha Hai",
+      ...(artist ? { artist_name: artist } : {}),
+    });
+  }
+});
+
+test("automatic search can drop an uploader, but manual artist filters stay in force", async (t) => {
+  const terms = lookupTerms({
+    title: "City Lights – Official Music Video HD",
+    artist: "Channel 123",
+  });
+  assert.deepEqual(terms, { track_name: "City Lights", artist_name: "Channel 123" });
+  const hit = {
+    trackName: "City Lights",
+    artistName: "North",
+    duration: 210,
+    plainLyrics: "Example",
+  };
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const params = new URL(url).searchParams;
+    return Response.json(
+      params.get("track_name") === "City Lights" && !params.has("artist_name") ? [hit] : [],
+    );
+  });
+  const signal = new AbortController().signal;
+  assert.equal(await fetchLyrics(terms, 209, signal), null);
+  assert.equal(
+    (await fetchLyrics(terms, 209, signal, undefined, { automatic: true })).plain,
+    "Example",
+  );
+  assert.equal(await fetchLyrics(terms, 360, signal, undefined, { automatic: true }), null);
+});
+
+test("partial searches require the full title to be close and the recording to fit", async (t) => {
+  const terms = { track_name: "Chandni Raatein", artist_name: "Uploader" };
+  const hit = {
+    trackName: "Chaandni Raatein",
+    artistName: "North",
+    duration: 210,
+    syncedLyrics: "[00:01]Right",
+  };
+  const choices = [
+    { ...hit, trackName: "Chandni Raatein Remix", syncedLyrics: "[00:02]Wrong version" },
+    { ...hit, trackName: "Chandni", syncedLyrics: "[00:03]Substring" },
+    { ...hit, duration: 350, syncedLyrics: "[00:04]Wrong length" },
+    hit,
+  ];
+  t.mock.method(globalThis, "fetch", async (url) =>
+    Response.json(new URL(url).searchParams.get("q") === "Raatein" ? choices : []),
+  );
+  const signal = new AbortController().signal;
+  const auto = { automatic: true };
+  assert.equal((await fetchLyrics(terms, 214, signal, undefined, auto)).lines[0].text, "Right");
+  assert.equal(await fetchLyrics(terms, 0, signal, undefined, auto), null);
+  assert.equal(await fetchLyrics(terms, 214, signal), null);
+  assert.equal(await fetchLyrics({ ...terms, artist_name: "North" }, 0, signal), null);
+  choices.splice(2, 1);
+  assert.equal(
+    (await fetchLyrics({ ...terms, artist_name: "North" }, 0, signal)).lines[0].text,
+    "Right",
+  );
+});
+
+test("an aborted lookup never starts additional requests", async (t) => {
+  const controller = new AbortController();
+  const requests = t.mock.method(globalThis, "fetch", async () => {
+    controller.abort();
+    return Response.json([]);
+  });
+  await assert.rejects(
+    fetchLyrics(
+      { track_name: "Evening Lights", artist_name: "Channel" },
+      200,
+      controller.signal,
+      undefined,
+      { automatic: true },
+    ),
+    { name: "AbortError" },
+  );
+  assert.equal(requests.mock.callCount(), 1);
+});
+
+test("a matching runtime beats a much longer synced namesake across search indexes", async (t) => {
+  const terms = { track_name: "Nightfall", artist_name: "" };
+  const close = {
+    trackName: "Nightfall",
+    artistName: "North",
+    duration: 212,
+    plainLyrics: "Right",
+  };
+  const far = {
+    trackName: "Nightfall",
+    artistName: "South",
+    duration: 380,
+    syncedLyrics: "[00:01]Wrong",
+  };
+  assert.equal(chooseLyrics([far, close], terms, 210), close);
+  t.mock.method(globalThis, "fetch", async (url) =>
+    Response.json(new URL(url).searchParams.has("q") ? [far] : [close]),
+  );
+  const result = await fetchLyrics(terms, 210, new AbortController().signal);
+  assert.equal(result.plain, "Right");
+});

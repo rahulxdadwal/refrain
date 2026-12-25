@@ -104,7 +104,7 @@ export const art = (song, large = false) =>
   "https://i.ytimg.com/vi/" + song.id + "/" + (large ? "maxresdefault" : "hqdefault") + ".jpg";
 // A centered 54px square in a 96×54 frame leaves 21px on each side.
 // Only crop when both side bands are flat and end at the square's edges.
-function detectSquareCover({ currentTarget: img }) {
+function detectSquareCover(img) {
   if (img.naturalWidth === img.naturalHeight) {
     img.dataset.square = "";
     return;
@@ -136,20 +136,25 @@ function detectSquareCover({ currentTarget: img }) {
 }
 
 export function Cover({ song, large, album }) {
+  function retryCover(img) {
+    if (img.src === art(song, true)) img.src = art(song);
+    else if (img.src === art(song)) img.src = art(song).replace("hqdefault", "mqdefault");
+    else img.hidden = true;
+  }
   return (
     <span class="cover">
       <Icon name="Music2" />
       <img
-        key={song.id}
+        key={song.id + (large ? "-large" : "")}
         crossOrigin={album ? "anonymous" : undefined}
-        onLoad={album ? detectSquareCover : undefined}
+        onLoad={({ currentTarget: img }) => {
+          // YouTube can return a decodable 120×90 placeholder for a missing size.
+          if (img.naturalWidth <= 120 && img.naturalHeight <= 90) retryCover(img);
+          else if (album) detectSquareCover(img);
+        }}
         src={art(song, large)}
         alt=""
-        onError={(e) => {
-          const img = e.currentTarget;
-          if (large && img.src !== art(song)) img.src = art(song);
-          else img.hidden = true;
-        }}
+        onError={(e) => retryCover(e.currentTarget)}
       />
     </span>
   );

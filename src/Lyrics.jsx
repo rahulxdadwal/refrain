@@ -132,7 +132,9 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
     const controller = new AbortController();
     set(undefined);
     const timer = setTimeout(() => {
-      fetchLyrics({ track_name, artist_name }, video()?.duration || 0, controller.signal, song.id)
+      fetchLyrics({ track_name, artist_name }, video()?.duration || 0, controller.signal, song.id, {
+        automatic: !manual,
+      })
         .then((data) => {
           if (!controller.signal.aborted) set(data);
         })
@@ -144,7 +146,7 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [song.id, track_name, artist_name, attempt]);
+  }, [song.id, track_name, artist_name, attempt, manual]);
   const [duration, setDuration] = useState(0);
   const plain = result?.lines?.length ? null : result?.plain;
   useEffect(() => {
@@ -228,16 +230,16 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
                 autoFocus
                 name="title"
                 required
+                pattern=".*\S.*"
                 aria-label="Song title"
                 placeholder="Song title"
                 defaultValue={track_name}
               />
               <input
                 name="artist"
-                required
-                aria-label="Artist"
-                placeholder="Artist"
-                defaultValue={artist_name === "YouTube" ? "" : artist_name}
+                aria-label="Artist (optional)"
+                placeholder="Artist (optional)"
+                defaultValue={manual?.artist_name ?? ""}
               />
               <div class="actions">
                 <Button onClick={() => edit(false)}>Cancel</Button>

@@ -1,8 +1,26 @@
 import { youtubeLyrics } from "./youtubeLyrics.js";
 import { resolveCredits } from "./catalog.js";
+
+// The Aashiqui 2 hook is often used as the upload title. Keep qualifiers
+// like "unplugged" intact so other recordings don't match by substring.
+function catalogTitle(title) {
+  title =
+    title
+      .replace(
+        /\s*(?:[-–—:]\s*)?(?:\bofficial\s+(?:music\s+)?(?:video|audio|visuali[sz]er)|\b(?:full\s+)?(?:lyric(?:al|s)?\s+video|video\s+song|audio\s+song)|\bfull\s+song)\s*(?:hd|4k)?$/i,
+        "",
+      )
+      .replace(/\s+[-–—]\s+(?:lyrics?|from\s+["“].*["”])$/i, "")
+      .trim() || title;
+  return /^sunn?\s+raha\s+hai(?:\s+na\s+tu)?$/i.test(title) ? "Sunn Raha Hai" : title;
+}
+
 // YouTube video titles frequently include credits that aren't part of the song name.
 export function lookupTerms(input) {
   const song = resolveCredits(input);
+  // Movie uploads mix film, cast and singer credits after the title.
+  const film = song.title.match(/^(.+?)\s*[(\[]full\s+(?:video\s+)?song[)\]]\s*\|/i);
+  if (film) return { track_name: catalogTitle(film[1].trim()), artist_name: "" };
   const primary = (value) => value.replace(/\s+(?:ft\.?|feat\.?|featuring)\s+.*/i, "").trim();
   // Label uploads often place the performer between the format and producer credits.
   const credit = song.title.match(
@@ -16,10 +34,15 @@ export function lookupTerms(input) {
       : (credit?.[1] ?? song.title);
   const artist = credit?.[2] ?? song.artist;
   return {
-    track_name: primary(
-      title
-        .replace(/\s*[(\[](?:ft\.?|feat\.?|with|official|lyrics?\b|audio\b).*?[)\]]/gi, "")
-        .split("|")[0],
+    track_name: catalogTitle(
+      primary(
+        title
+          .replace(
+            /\s*[(\[](?:ft\.?|feat\.?|with|official|lyric(?:al|s)?\b|(?:music|full)\s+video\b|full\s+(?:video\s+)?song\b|audio\b|from\s+["“]).*?[)\]]/gi,
+            "",
+          )
+          .split("|")[0],
+      ),
     ),
     artist_name: primary(artist).split(/, | & /)[0],
   };
@@ -42,44 +65,110 @@ const normalize = (value) =>
     .normalize("NFKD")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, "");
+
+// Compare the whole title even when a partial query retrieved the candidate.
+function closeSpelling(a, b) {
+  if (Math.min(a.length, b.length) < 8) return false;
+  const undouble = (s) => s.replace(/([a-z])\1+/g, "$1");
+  if (undouble(a) === undouble(b)) return true;
+  if (Math.abs(a.length - b.length) > 1 || !/^[a-z]+$/.test(a + b)) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + Number(a.length >= b.length)) === b.slice(i + Number(b.length >= a.length));
+}
+
 export function chooseLyrics(hits, terms, duration) {
-  const title = normalize(terms.track_name),
-    artist = normalize(terms.artist_name);
+  const title = normalize(catalogTitle(terms.track_name)),
+    artist = normalize(terms.artist_name || "");
+  const gap = (h) =>
+    duration > 0 && Number.isFinite(duration) && h.duration > 0
+      ? Math.abs(h.duration - duration)
+      : null;
+  function matchesTitle(h) {
+    const candidate = normalize(
+      lookupTerms({ title: h.trackName, artist: h.artistName }).track_name,
+    );
+    const difference = gap(h);
+    if (candidate === title)
+      return !terms.inferred || (difference === null ? title.length >= 8 : difference <= 25);
+    if (!terms.approximate || !closeSpelling(title, candidate)) return false;
+    return difference === null ? !!artist : difference <= 12;
+  }
+  // Prefer a plausible recording over a different-length namesake, even
+  // when the latter has timestamps. Break close ties in favor of sync.
   const rank = (h) =>
+    Number((gap(h) ?? Infinity) <= 12) * 8 +
     Number(!!h.syncedLyrics) * 4 +
     Number(normalize(h.artistName) === artist) * 2 -
-    Math.min(1, Math.abs(h.duration - duration) / 60);
-  return hits
+    Math.min(1, (gap(h) ?? 60) / 60);
+  const matches = hits
     .filter(
       (h) =>
         h.trackName &&
         h.artistName &&
         (h.syncedLyrics || h.plainLyrics || h.instrumental) &&
-        normalize(lookupTerms({ title: h.trackName, artist: h.artistName }).track_name) === title &&
-        normalize(h.artistName).includes(artist),
+        matchesTitle(h) &&
+        (!artist || normalize(h.artistName).includes(artist)),
     )
-    .sort((a, b) => rank(b) - rank(a))[0];
+    .sort((a, b) => rank(b) - rank(a));
+  if ((terms.inferred || terms.approximate) && matches.length > 1 && gap(matches[0]) === null)
+    return undefined;
+  return matches[0];
 }
 
-async function lrclibLyrics(terms, duration, signal) {
-  if (!terms.track_name || !terms.artist_name || terms.artist_name === "YouTube") return null;
-  async function search(params) {
+async function lrclibLyrics(terms, duration, signal, automatic) {
+  if (!terms.track_name) return null;
+  if (terms.artist_name === "YouTube") {
+    if (!automatic || terms.track_name === "YouTube video") return null;
+    terms = { track_name: terms.track_name };
+  }
+  terms = { ...terms, track_name: catalogTitle(terms.track_name) };
+  // Bound the entire retry sequence, including shortened queries.
+  const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(12000)]);
+  async function search(params, match = terms) {
+    requestSignal.throwIfAborted();
     const response = await fetch("https://lrclib.net/api/search?" + new URLSearchParams(params), {
       credentials: "omit",
       referrerPolicy: "no-referrer",
-      signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+      signal: requestSignal,
     });
     if (!response.ok) throw Error("Lyrics unavailable");
-    return chooseLyrics(await response.json(), terms, duration);
+    return chooseLyrics(await response.json(), match, duration);
   }
-  let hit = await search(terms);
+  let hit = await search(terms.artist_name ? terms : { track_name: terms.track_name });
   // LRCLIB's fielded and free-text indexes can return different recordings.
   if (!hit?.syncedLyrics && !hit?.instrumental) {
     try {
-      const alternative = await search({ q: terms.track_name + " " + terms.artist_name });
-      if (alternative?.syncedLyrics || !hit) hit = alternative;
+      const alternative = await search({
+        q: [terms.track_name, terms.artist_name].filter(Boolean).join(" "),
+      });
+      if (alternative) hit = hit ? chooseLyrics([hit, alternative], terms, duration) : alternative;
     } catch (error) {
       if (!hit || signal.aborted) throw error;
+    }
+  }
+  // A channel is only a hint. Never drop an artist supplied in the search form.
+  if (!hit && automatic && terms.artist_name) {
+    const titleOnly = { track_name: terms.track_name };
+    hit = await search(titleOnly, { ...titleOnly, inferred: true });
+  }
+  if (!hit && normalize(terms.track_name).length >= 8) {
+    const words = terms.track_name.split(/\s+/);
+    const half = Math.ceil(words.length / 2);
+    const fragments = new Set([words.slice(0, half).join(" "), words.slice(-half).join(" ")]);
+    if (words.length === 1 && terms.artist_name) fragments.add(terms.artist_name);
+    for (const q of fragments) {
+      if (q === terms.track_name || normalize(q).length < 4) continue;
+      hit = await search(
+        { q },
+        {
+          track_name: terms.track_name,
+          artist_name: automatic ? "" : terms.artist_name,
+          inferred: automatic,
+          approximate: true,
+        },
+      );
+      if (hit) break;
     }
   }
   if (!hit) return null;
@@ -87,10 +176,10 @@ async function lrclibLyrics(terms, duration, signal) {
   return { lines, plain: hit.plainLyrics, instrumental: hit.instrumental };
 }
 
-export async function fetchLyrics(terms, duration, signal, videoId) {
+export async function fetchLyrics(terms, duration, signal, videoId, { automatic = false } = {}) {
   let error, result;
   try {
-    result = await lrclibLyrics(terms, duration, signal);
+    result = await lrclibLyrics(terms, duration, signal, automatic);
     if (result?.lines.length || result?.instrumental) return result;
   } catch (cause) {
     signal.throwIfAborted();
