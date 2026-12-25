@@ -225,3 +225,30 @@ test("title-only hook searches select the closest synced recording and respect e
     });
   }
 });
+
+test("automatic search can drop an uploader, but manual artist filters stay in force", async (t) => {
+  const terms = lookupTerms({
+    title: "City Lights – Official Music Video HD",
+    artist: "Channel 123",
+  });
+  assert.deepEqual(terms, { track_name: "City Lights", artist_name: "Channel 123" });
+  const hit = {
+    trackName: "City Lights",
+    artistName: "North",
+    duration: 210,
+    plainLyrics: "Example",
+  };
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const params = new URL(url).searchParams;
+    return Response.json(
+      params.get("track_name") === "City Lights" && !params.has("artist_name") ? [hit] : [],
+    );
+  });
+  const signal = new AbortController().signal;
+  assert.equal(await fetchLyrics(terms, 209, signal), null);
+  assert.equal(
+    (await fetchLyrics(terms, 209, signal, undefined, { automatic: true })).plain,
+    "Example",
+  );
+  assert.equal(await fetchLyrics(terms, 360, signal, undefined, { automatic: true }), null);
+});

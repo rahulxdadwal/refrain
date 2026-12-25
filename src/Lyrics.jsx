@@ -132,7 +132,9 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
     const controller = new AbortController();
     set(undefined);
     const timer = setTimeout(() => {
-      fetchLyrics({ track_name, artist_name }, video()?.duration || 0, controller.signal, song.id)
+      fetchLyrics({ track_name, artist_name }, video()?.duration || 0, controller.signal, song.id, {
+        automatic: !manual,
+      })
         .then((data) => {
           if (!controller.signal.aborted) set(data);
         })
@@ -144,7 +146,7 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [song.id, track_name, artist_name, attempt]);
+  }, [song.id, track_name, artist_name, attempt, manual]);
   const [duration, setDuration] = useState(0);
   const plain = result?.lines?.length ? null : result?.plain;
   useEffect(() => {
