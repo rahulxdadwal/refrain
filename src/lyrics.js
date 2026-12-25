@@ -94,7 +94,10 @@ export function chooseLyrics(hits, terms, duration) {
     if (!terms.approximate || !closeSpelling(title, candidate)) return false;
     return difference === null ? !!artist : difference <= 12;
   }
+  // Prefer a plausible recording over a different-length namesake, even
+  // when the latter has timestamps. Break close ties in favor of sync.
   const rank = (h) =>
+    Number((gap(h) ?? Infinity) <= 12) * 8 +
     Number(!!h.syncedLyrics) * 4 +
     Number(normalize(h.artistName) === artist) * 2 -
     Math.min(1, (gap(h) ?? 60) / 60);
@@ -139,7 +142,7 @@ async function lrclibLyrics(terms, duration, signal, automatic) {
       const alternative = await search({
         q: [terms.track_name, terms.artist_name].filter(Boolean).join(" "),
       });
-      if (alternative?.syncedLyrics || !hit) hit = alternative;
+      if (alternative) hit = hit ? chooseLyrics([hit, alternative], terms, duration) : alternative;
     } catch (error) {
       if (!hit || signal.aborted) throw error;
     }

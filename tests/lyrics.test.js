@@ -301,3 +301,25 @@ test("an aborted lookup never starts additional requests", async (t) => {
   );
   assert.equal(requests.mock.callCount(), 1);
 });
+
+test("a matching runtime beats a much longer synced namesake across search indexes", async (t) => {
+  const terms = { track_name: "Nightfall", artist_name: "" };
+  const close = {
+    trackName: "Nightfall",
+    artistName: "North",
+    duration: 212,
+    plainLyrics: "Right",
+  };
+  const far = {
+    trackName: "Nightfall",
+    artistName: "South",
+    duration: 380,
+    syncedLyrics: "[00:01]Wrong",
+  };
+  assert.equal(chooseLyrics([far, close], terms, 210), close);
+  t.mock.method(globalThis, "fetch", async (url) =>
+    Response.json(new URL(url).searchParams.has("q") ? [far] : [close]),
+  );
+  const result = await fetchLyrics(terms, 210, new AbortController().signal);
+  assert.equal(result.plain, "Right");
+});
