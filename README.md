@@ -4,6 +4,8 @@ A personal music mode for **www.youtube.com** on desktop Chrome and Brave. It ke
 
 ## Install
 
+For iPhone and iPad, see the [Safari preview and signing instructions](safari/README.md). The steps below are for desktop browsers.
+
 1. Open the [latest release](https://github.com/rahulxdadwal/refrain/releases/latest). Under **Assets**, download the versioned `Refrain-<version>.zip` file and extract it into a permanent folder. The **Source code** archives require a separate build.
 2. Open `chrome://extensions` or `brave://extensions` and enable **Developer mode**.
 3. Click **Load unpacked** and choose the extracted folder containing `manifest.json` and `music.js`. Keep that folder in place.
