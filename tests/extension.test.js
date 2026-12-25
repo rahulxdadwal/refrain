@@ -438,10 +438,10 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await titleField.fill("Starboy");
     await titleField.press("Enter");
     await button("Opening line").waitFor();
-    await button("Close Now Playing").click();
-    await button("Close lyrics").click();
-    await button("Lyrics").click();
-    await toggle.click();
+    await button("Search lyrics").press("Enter");
+    assert.equal(await titleField.inputValue(), "Starboy");
+    await button("Cancel").click();
+    await button("Opening line").waitFor();
     await button("Search lyrics").click();
     await titleField.fill("Starboy");
     await artistField.fill("");
