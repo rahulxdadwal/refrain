@@ -1309,7 +1309,8 @@ footer {
 .album .cover:has(img[data-square]) {
   aspect-ratio: 1;
 }
-.album .cover img[src*="maxresdefault"] {
+.album .cover img[src*="maxresdefault"],
+.album .cover img[src*="mqdefault"] {
   height: 100%;
   top: 0;
 }

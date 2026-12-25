@@ -20,9 +20,20 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/*", (r) => {
       const u = new URL(r.request().url());
-      if (u.hostname === "i.ytimg.com" && u.pathname.endsWith("/maxresdefault.jpg")) {
+      const padded = u.pathname.includes("/TUVcZfQe-Kw/");
+      if (u.hostname === "i.ytimg.com" && padded && u.pathname.endsWith("/maxresdefault.jpg")) {
+        return r.fulfill({
+          contentType: "image/svg+xml",
+          headers: { "access-control-allow-origin": "*" },
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90"><rect width="120" height="90" fill="gray"/></svg>',
+        });
+      }
+      if (
+        u.hostname === "i.ytimg.com" &&
+        u.pathname.endsWith(padded ? "/hqdefault.jpg" : "/maxresdefault.jpg")
+      ) {
         // Square art with colored side bars vs a wide image with content at the edge.
-        const padded = u.pathname.includes("/TUVcZfQe-Kw/");
+
         return r.fulfill({
           contentType: "image/svg+xml",
           headers: { "access-control-allow-origin": "*" },
@@ -381,6 +392,7 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     assert.equal(await app.locator(".lyricSearch").count(), 0);
     await toggle.click();
     await album.locator("img[data-square]").waitFor();
+    assert.match(await album.locator("img").getAttribute("src"), /hqdefault\.jpg$/);
     for (const width of [390, 1340]) {
       await page.setViewportSize({ width, height: 840 });
       const cover = await album.locator(".cover").boundingBox();
