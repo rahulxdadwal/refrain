@@ -152,3 +152,76 @@ test("estimated timing skips breaks and waits for a finite duration", () => {
     { text: "A", time: 60 },
   ]);
 });
+
+test("title-only searches omit artist and retry with just the title", async (t) => {
+  const title = "kabhi jo badal barse";
+  const queries = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const params = new URL(url).searchParams;
+    queries.push(Object.fromEntries(params));
+    return Response.json(
+      params.has("q")
+        ? [
+            { trackName: "Other song", artistName: "North", syncedLyrics: "[00:00]Wrong" },
+            {
+              trackName: "Kabhi Jo Badal Barse",
+              artistName: "South",
+              syncedLyrics: "[00:01]Example",
+            },
+          ]
+        : [],
+    );
+  });
+  const result = await fetchLyrics(
+    { track_name: title, artist_name: "" },
+    200,
+    new AbortController().signal,
+  );
+  assert.deepEqual(queries, [{ track_name: title }, { q: title }]);
+  assert.equal(result.lines[0].text, "Example");
+});
+
+test("full song uploads search by title without treating the uploader or film as a singer", () => {
+  const terms = lookupTerms({
+    title: "Sun Raha hai Na Tu (Full Song) | Aashiqui 2 | Arijit Singh | Aditya Roy Kapur",
+    artist: "VIRAT",
+  });
+  assert.deepEqual(terms, { track_name: "Sunn Raha Hai", artist_name: "" });
+  const hit = {
+    trackName: 'Sun Raha Hai Na Tu (From "Aashiqui 2")',
+    artistName: "Example",
+    plainLyrics: "Example",
+    duration: 230,
+  };
+  assert.equal(chooseLyrics([hit], terms, 230), hit);
+});
+
+test("title-only hook searches select the closest synced recording and respect explicit artist", async (t) => {
+  const hits = [315, 390].map((duration, i) => ({
+    duration,
+    trackName: "Sunn Raha Hai",
+    artistName: i ? "Ankit Tiwari" : "Shreya Ghoshal",
+    syncedLyrics: "[00:01]Fixture " + i,
+  }));
+  const queries = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    queries.push(Object.fromEntries(new URL(url).searchParams));
+    return Response.json(hits);
+  });
+  for (const [title, duration, artist, expected] of [
+    ["Sun Raha hai Na Tu", 392, "", 1],
+    ["Sunn Raha Hai Na Tu", 315, "", 0],
+    ["Sun Raha Hai", 315, "Ankit Tiwari", 1],
+  ]) {
+    const result = await fetchLyrics(
+      { track_name: title, artist_name: artist },
+      duration,
+      new AbortController().signal,
+    );
+    assert.equal(result.lines[0].text, "Fixture " + expected);
+    assert.deepEqual(queries.pop(), {
+      track_name: "Sunn Raha Hai",
+      ...(artist ? { artist_name: artist } : {}),
+    });
+  }
+});

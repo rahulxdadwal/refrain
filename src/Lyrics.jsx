@@ -228,16 +228,16 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
                 autoFocus
                 name="title"
                 required
+                pattern=".*\S.*"
                 aria-label="Song title"
                 placeholder="Song title"
                 defaultValue={track_name}
               />
               <input
                 name="artist"
-                required
-                aria-label="Artist"
-                placeholder="Artist"
-                defaultValue={artist_name === "YouTube" ? "" : artist_name}
+                aria-label="Artist (optional)"
+                placeholder="Artist (optional)"
+                defaultValue={manual?.artist_name ?? ""}
               />
               <div class="actions">
                 <Button onClick={() => edit(false)}>Cancel</Button>

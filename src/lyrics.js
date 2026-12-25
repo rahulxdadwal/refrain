@@ -1,8 +1,18 @@
 import { youtubeLyrics } from "./youtubeLyrics.js";
 import { resolveCredits } from "./catalog.js";
+
+// The Aashiqui 2 hook is often used as the upload title. Keep qualifiers
+// like "unplugged" intact so other recordings don't match by substring.
+function catalogTitle(title) {
+  return /^sunn?\s+raha\s+hai(?:\s+na\s+tu)?$/i.test(title) ? "Sunn Raha Hai" : title;
+}
+
 // YouTube video titles frequently include credits that aren't part of the song name.
 export function lookupTerms(input) {
   const song = resolveCredits(input);
+  // Movie uploads mix film, cast and singer credits after the title.
+  const film = song.title.match(/^(.+?)\s*[(\[]full\s+(?:video\s+)?song[)\]]\s*\|/i);
+  if (film) return { track_name: catalogTitle(film[1].trim()), artist_name: "" };
   const primary = (value) => value.replace(/\s+(?:ft\.?|feat\.?|featuring)\s+.*/i, "").trim();
   // Label uploads often place the performer between the format and producer credits.
   const credit = song.title.match(
@@ -16,10 +26,15 @@ export function lookupTerms(input) {
       : (credit?.[1] ?? song.title);
   const artist = credit?.[2] ?? song.artist;
   return {
-    track_name: primary(
-      title
-        .replace(/\s*[(\[](?:ft\.?|feat\.?|with|official|lyrics?\b|audio\b).*?[)\]]/gi, "")
-        .split("|")[0],
+    track_name: catalogTitle(
+      primary(
+        title
+          .replace(
+            /\s*[(\[](?:ft\.?|feat\.?|with|official|lyrics?\b|full\s+(?:video\s+)?song\b|audio\b|from\s+["“]).*?[)\]]/gi,
+            "",
+          )
+          .split("|")[0],
+      ),
     ),
     artist_name: primary(artist).split(/, | & /)[0],
   };
@@ -43,8 +58,8 @@ const normalize = (value) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, "");
 export function chooseLyrics(hits, terms, duration) {
-  const title = normalize(terms.track_name),
-    artist = normalize(terms.artist_name);
+  const title = normalize(catalogTitle(terms.track_name)),
+    artist = normalize(terms.artist_name || "");
   const rank = (h) =>
     Number(!!h.syncedLyrics) * 4 +
     Number(normalize(h.artistName) === artist) * 2 -
@@ -56,13 +71,14 @@ export function chooseLyrics(hits, terms, duration) {
         h.artistName &&
         (h.syncedLyrics || h.plainLyrics || h.instrumental) &&
         normalize(lookupTerms({ title: h.trackName, artist: h.artistName }).track_name) === title &&
-        normalize(h.artistName).includes(artist),
+        (!artist || normalize(h.artistName).includes(artist)),
     )
     .sort((a, b) => rank(b) - rank(a))[0];
 }
 
 async function lrclibLyrics(terms, duration, signal) {
-  if (!terms.track_name || !terms.artist_name || terms.artist_name === "YouTube") return null;
+  if (!terms.track_name || terms.artist_name === "YouTube") return null;
+  terms = { ...terms, track_name: catalogTitle(terms.track_name) };
   async function search(params) {
     const response = await fetch("https://lrclib.net/api/search?" + new URLSearchParams(params), {
       credentials: "omit",
@@ -72,11 +88,13 @@ async function lrclibLyrics(terms, duration, signal) {
     if (!response.ok) throw Error("Lyrics unavailable");
     return chooseLyrics(await response.json(), terms, duration);
   }
-  let hit = await search(terms);
+  let hit = await search(terms.artist_name ? terms : { track_name: terms.track_name });
   // LRCLIB's fielded and free-text indexes can return different recordings.
   if (!hit?.syncedLyrics && !hit?.instrumental) {
     try {
-      const alternative = await search({ q: terms.track_name + " " + terms.artist_name });
+      const alternative = await search({
+        q: [terms.track_name, terms.artist_name].filter(Boolean).join(" "),
+      });
       if (alternative?.syncedLyrics || !hit) hit = alternative;
     } catch (error) {
       if (!hit || signal.aborted) throw error;

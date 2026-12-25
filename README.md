@@ -36,13 +36,13 @@ Some in-stream ads still play. [YouTube says blocking ads violates its terms and
 
 ## Lyrics
 
-If lyrics are unavailable, Now Playing centers the artwork. Choose **Search lyrics** to edit the title and artist, or **Cancel** to return to the cover. Spaces in text fields leave playback unchanged.
+If lyrics are unavailable, Now Playing centers the artwork. Choose **Search lyrics** and enter a song title. Leave the artist blank to search across artists, or enter a name to narrow the results. Choose **Cancel** to return to the cover. Spaces in text fields leave playback unchanged.
 
 Drag the vertical grips toward the screen edges to fold the library or queue. Drag inward to restore them. Click a grip to toggle it, or focus it with Tab and use the arrow keys. **Expand lyrics** beside the close button folds both panels and hides the search bar. Click **Restore panels** to reverse it. Enter browser full screen first to hide the tabs as well.
 
 Click the speech bubble beside the heart on the floating player. Timed lyrics follow playback. Seeking in either player or clicking a line immediately resumes tracking. Scroll to browse, then pause scrolling for three seconds to return to the current line, or choose **Follow playback** to return sooner. For a video with a longer intro, turn on **Adjust sync** and click the line you hear. Toggle it off to cancel. The offset applies while this view stays open for this track. Press Escape to return to your library.
 
-While the lyrics view is open, Refrain sends the song title and artist to [LRCLIB](https://lrclib.net/) without cookies or a referrer. The request runs independently of playback. Refrain prefers synced lyrics from LRCLIB, then timed YouTube captions. If only plain lyrics from LRCLIB or a labeled section in the video description are available, **Estimated timing** spaces the lines evenly across the video once its duration is known. **Adjust sync** can correct a constant delay. Estimates can drift during instrumental breaks or tempo changes. Captions may be auto-generated and can contain mistakes. Some tracks have no lyrics from either source. YouTube ads pause lyric tracking.
+While the lyrics view is open, Refrain sends the song title and any supplied artist to [LRCLIB](https://lrclib.net/) without cookies or a referrer. The request runs independently of playback. Refrain prefers synced lyrics from LRCLIB, then timed YouTube captions. If only plain lyrics from LRCLIB or a labeled section in the video description are available, **Estimated timing** spaces the lines evenly across the video once its duration is known. **Adjust sync** can correct a constant delay. Estimates can drift during instrumental breaks or tempo changes. Captions may be auto-generated and can contain mistakes. Some tracks have no lyrics from either source. YouTube ads pause lyric tracking.
 
 ## Troubleshooting
 

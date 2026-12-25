@@ -401,6 +401,16 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
       assert.ok(cover.y + cover.height < (await button("Search lyrics").boundingBox()).y);
     }
     await button("Search lyrics").click();
+    for (const width of [390, 1340]) {
+      await page.setViewportSize({ width, height: 840 });
+      const form = app.locator(".lyricSearch");
+      assert.ok(
+        await form.evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth,
+        ),
+      );
+    }
     await button("Cancel").click();
     await button("Search lyrics").click();
     // Model the host player's shortcuts, including capture and key release.
@@ -420,8 +430,20 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await titleField.fill("");
     await titleField.pressSequentially("Star boy");
     assert.equal(await titleField.inputValue(), "Star boy");
+    const artistField = app.getByLabel("Artist (optional)", { exact: true });
+    assert.equal(await artistField.inputValue(), "");
+    await titleField.fill("   ");
+    await titleField.press("Enter");
+    assert.equal(await titleField.evaluate((el) => el.validity.valid), false);
     await titleField.fill("Starboy");
-    const artistField = app.getByLabel("Artist", { exact: true });
+    await titleField.press("Enter");
+    await button("Opening line").waitFor();
+    await button("Close Now Playing").click();
+    await button("Close lyrics").click();
+    await button("Lyrics").click();
+    await toggle.click();
+    await button("Search lyrics").click();
+    await titleField.fill("Starboy");
     await artistField.fill("");
     await artistField.pressSequentially("The Weeknd");
     assert.equal(await artistField.inputValue(), "The Weeknd");
