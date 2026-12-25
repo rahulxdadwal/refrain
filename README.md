@@ -44,6 +44,12 @@ Click the speech bubble beside the heart on the floating player. Timed lyrics fo
 
 While the lyrics view is open, Refrain sends the song title and artist to [LRCLIB](https://lrclib.net/) without cookies or a referrer. The request runs independently of playback. If LRCLIB has no match or is unavailable, Refrain looks for a labeled lyrics section in the current YouTube description, then requests timed captions from YouTube. Description lyrics are untimed. Captions may be auto-generated and can contain mistakes. Some tracks have no lyrics from either source. YouTube ads pause lyric tracking.
 
+## Troubleshooting
+
+- If Music mode is missing after installation, refresh the YouTube tab and check that Refrain is enabled in the browser extensions page.
+- If an update does not appear, click **Reload** on the extension card and refresh YouTube.
+- If lyrics do not match, use **Search lyrics** to edit the song title and artist. For a timing mismatch, enable **Adjust sync** and select the line currently playing.
+
 ## Privacy and limitations
 
 The content script runs only on https://www.youtube.com/. Search requests go directly to YouTube and artwork loads from YouTube's thumbnail service. Existing YouTube account and watch history settings apply. No analytics or Refrain server. Local library data and theme are shared across tabs and YouTube accounts in the same browser profile. The tab queue and current search live in extension session storage. Removing the extension deletes local data.
