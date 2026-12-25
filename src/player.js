@@ -8,7 +8,11 @@ export const session = async (state) => {
   return reply?.value;
 };
 
-export const video = () => document.querySelector("#movie_player video.html5-main-video");
+export const video = () =>
+  document.querySelector("#movie_player video.html5-main-video") ??
+  document.querySelector(
+    "ytm-watch #player video, #player-container-id video, #movie_player video",
+  );
 export const inAd = () => document.querySelector("#movie_player")?.classList.contains("ad-showing");
 export const currentId = () => fromLink(location.href);
 function playerSnapshot(type) {

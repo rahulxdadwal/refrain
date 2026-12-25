@@ -55,7 +55,7 @@ async function timedCaptions(captionUrl, id, signal) {
   // URLs come from page-world events. Only fetch this video's YouTube captions.
   const url = new URL(captionUrl);
   if (
-    url.origin !== "https://www.youtube.com" ||
+    !["https://www.youtube.com", "https://m.youtube.com"].includes(url.origin) ||
     url.pathname !== "/api/timedtext" ||
     url.searchParams.get("v") !== id
   )
