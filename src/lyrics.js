@@ -88,15 +88,32 @@ async function lrclibLyrics(terms, duration, signal) {
 }
 
 export async function fetchLyrics(terms, duration, signal, videoId) {
-  let error;
+  let error, result;
   try {
-    const result = await lrclibLyrics(terms, duration, signal);
-    if (result?.lines.length || result?.plain || result?.instrumental) return result;
+    result = await lrclibLyrics(terms, duration, signal);
+    if (result?.lines.length || result?.instrumental) return result;
   } catch (cause) {
     signal.throwIfAborted();
     error = cause;
   }
-  const fallback = await youtubeLyrics(videoId, signal);
-  if (!fallback && error) throw error;
-  return fallback;
+  try {
+    const fallback = await youtubeLyrics(videoId, signal);
+    if (fallback?.lines.length) return fallback;
+    if (!result?.plain) result = fallback;
+  } catch (cause) {
+    signal.throwIfAborted();
+    error = cause;
+  }
+  if (!result && error) throw error;
+  return result;
+}
+
+export function estimateLines(plain, duration) {
+  if (!plain || !Number.isFinite(duration) || duration <= 0) return [];
+  const rows = plain
+    .split(/\r?\n/)
+    .map((row) => row.trim())
+    .filter(Boolean);
+  if (rows.length < 2) return [];
+  return rows.map((text, i) => ({ text, time: (duration * i) / rows.length }));
 }

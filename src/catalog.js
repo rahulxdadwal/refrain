@@ -19,16 +19,22 @@ export function fromLink(input) {
 // Some label uploads use "Song - Lyrical (version) | Singer | ..."
 // instead of "Artist - Song". Also repair entries saved by older builds.
 export function resolveCredits(song) {
-  const [format, singer] = song.title.split("|").map((part) => part.trim());
+  const [format, credit] = song.title.split("|").map((part) => part.trim());
+  const lyrical = format.match(
+    /^(.+?)\s*[(\[](?:official\s+)?(?:lyrical|lyrics?)\s+video[)\]]\s*(.*)$/i,
+  );
+  const singer = lyrical?.[2] || credit;
   // Label uploads often put the performer immediately after the format.
-  const name = format
-    .replace(/\s*[(\[]official\s+(?:(?:music\s+)?video|audio|visuali[zs]er)[)\]]$/i, "")
-    .trim();
+  const name =
+    lyrical?.[1].trim() ||
+    format
+      .replace(/\s*[(\[]official\s+(?:(?:music\s+)?video|audio|visuali[zs]er)[)\]]$/i, "")
+      .trim();
   if (
     name &&
     name !== format &&
     singer &&
-    !/^(?:official|lyrics?|out now|full video|\d{4})\b/i.test(singer)
+    !/^(?:ft\.?|feat\.?|featuring|official|lyrics?|out now|full video|\d{4})\b/i.test(singer)
   )
     return { ...song, title: name, artist: singer };
   if (
@@ -48,7 +54,7 @@ export function track(id, rawTitle, channel = "", duration = "") {
     rawTitle
       ?.trim()
       .replace(
-        /\s*[(\[](?:official\s+)?(?:music video|video|audio|visuali[zs]er|lyric video|lyrics|official video|HD|4K)[)\]](?=\s*(?:$|ft\.|feat\.))/i,
+        /\s*[(\[](?:official\s+)?(?:music video|video|audio|visuali[zs]er|lyrical video|lyric video|lyrics|official video|HD|4K)[)\]](?=\s*(?:$|ft\.|feat\.))/i,
         "",
       ) || "YouTube video";
   let artist = channel

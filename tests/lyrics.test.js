@@ -120,3 +120,35 @@ test("caption timing uses seconds and ignores formatting and music-only cues", (
     ],
   );
 });
+
+import { estimateLines } from "../src/lyrics.js";
+
+test("lyric videos use inline and pipe-separated performers for new and saved tracks", () => {
+  for (const [title, artist, track_name, artist_name] of [
+    [
+      "Ranjha (Lyric Video) Noor Chahal | Ranjha Ranjha Kardi",
+      "Universal Music India",
+      "Ranjha",
+      "Noor Chahal",
+    ],
+    [
+      "Heartless (Lyrical Video) | Badshah ft. Aastha Gill | Gurickk",
+      "Sony Music India",
+      "Heartless",
+      "Badshah",
+    ],
+  ]) {
+    for (const entry of [{ title, artist }, track("abcdefghijk", title, artist)]) {
+      assert.deepEqual(lookupTerms(entry), { track_name, artist_name });
+    }
+  }
+});
+
+test("estimated timing skips breaks and waits for a finite duration", () => {
+  for (const duration of [0, Infinity, NaN]) assert.deepEqual(estimateLines("A\nB", duration), []);
+  assert.deepEqual(estimateLines("A\n\nB\nA", 90), [
+    { text: "A", time: 0 },
+    { text: "B", time: 30 },
+    { text: "A", time: 60 },
+  ]);
+});

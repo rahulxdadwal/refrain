@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Button, Cover } from "./ui.jsx";
 import { video, inAd, currentId } from "./player.js";
-import { fetchLyrics, lookupTerms } from "./lyrics.js";
+import { estimateLines, fetchLyrics, lookupTerms } from "./lyrics.js";
 
-function TimedLines({ lines, song, renderActions }) {
+function TimedLines({ lines, song, renderActions, estimated }) {
   const box = useRef();
   const resumeTimer = useRef();
   const [active, highlight] = useState(-1);
@@ -75,6 +75,7 @@ function TimedLines({ lines, song, renderActions }) {
             <span>Choose the line playing now</span>
           ) : (
             <>
+              {estimated && follow && !offset && <span>Estimated timing</span>}
               {offset !== 0 && <Button onClick={() => setOffset(0)}>Reset timing</Button>}
               {!follow && <Button onClick={resume}>Follow playback</Button>}
             </>
@@ -144,6 +145,25 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
       controller.abort();
     };
   }, [song.id, track_name, artist_name, attempt]);
+  const [duration, setDuration] = useState(0);
+  const plain = result?.lines?.length ? null : result?.plain;
+  useEffect(() => {
+    if (!plain) return;
+    function update() {
+      if (!inAd() && currentId() === song.id) setDuration(video()?.duration || 0);
+    }
+    update();
+    document.addEventListener("durationchange", update, true);
+    document.addEventListener("playing", update, true);
+    return () => {
+      document.removeEventListener("durationchange", update, true);
+      document.removeEventListener("playing", update, true);
+    };
+  }, [plain, song.id]);
+  const lines = useMemo(
+    () => (plain ? estimateLines(plain, duration) : result?.lines),
+    [plain, duration, result],
+  );
   const renderActions = (syncToggle) => (
     <>
       <Button class="coverShortcut" label="Show cover art" hidden={!toggleWide} onClick={openCover}>
@@ -167,9 +187,9 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
       aria-label="Lyrics"
       data-unavailable={unavailable && !editing ? "true" : undefined}
     >
-      {!result?.lines?.length && <div class="group">{renderActions()}</div>}
-      {result?.lines?.length ? (
-        <TimedLines song={song} lines={result.lines} renderActions={renderActions} />
+      {!lines?.length && <div class="group">{renderActions()}</div>}
+      {lines?.length ? (
+        <TimedLines song={song} lines={lines} estimated={!!plain} renderActions={renderActions} />
       ) : result?.plain ? (
         <div class="plain" tabIndex={0}>
           {result.plain}

@@ -15,7 +15,8 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     const page = browser.pages()[0];
     page.setDefaultTimeout(4500);
     const errors = [];
-    let failedOnce = false;
+    let failedOnce = false,
+      failCaptions = true;
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/*", (r) => {
       const u = new URL(r.request().url());
@@ -64,6 +65,7 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
       }
       if (u.hostname !== "www.youtube.com") return r.abort();
       if (u.pathname === "/api/timedtext") {
+        if (failCaptions) return r.fulfill({ status: 503, body: "" });
         assert.equal(u.searchParams.get("fmt"), "json3");
         assert.equal(u.searchParams.get("lang"), "pa");
         return r.fulfill({
@@ -505,8 +507,48 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await button("Lyrics").click();
     await app.locator(".plain").waitFor();
     assert.equal(await app.locator(".plain").textContent(), "First verse\nSecond verse");
+    await page.locator("video").evaluate(async (video) => {
+      // Native metadata is shared with the extension's isolated world.
+      const bytes = new Uint8Array(44 + 80000).fill(128);
+      const header = new DataView(bytes.buffer);
+      for (const [offset, name] of [
+        [0, "RIFF"],
+        [8, "WAVEfmt "],
+        [36, "data"],
+      ])
+        bytes.set(new TextEncoder().encode(name), offset);
+      for (const [offset, value] of [
+        [4, bytes.length - 8],
+        [16, 16],
+        [20, 65537],
+        [24, 8000],
+        [28, 8000],
+        [32, 524289],
+        [40, 80000],
+      ])
+        header.setUint32(offset, value, true);
+      video.srcObject = null;
+      video.src = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+      await new Promise((resolve) => (video.onloadedmetadata = resolve));
+      video.currentTime = 6;
+    });
+    await app.getByText("Estimated timing").waitFor();
+    await app
+      .locator('.verses [aria-current="true"]')
+      .filter({ hasText: "Second verse" })
+      .waitFor();
+    for (const width of [390, 1340]) {
+      await page.setViewportSize({ width, height: 840 });
+      await checkCenter("Second verse");
+      assert.ok(
+        await app.locator(".lyrics .group").evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
+    }
+    await button("Adjust sync").press("Enter");
+    await button("First verse").press("Enter");
+    await button("Reset timing").waitFor();
     await button("Close lyrics").click();
-    await page.locator("#movie_player").evaluate((player) => delete player.dataset.description);
+    failCaptions = false;
     await button("Lyrics").click();
     await button("Caption line").waitFor();
     await page.keyboard.press("Escape");

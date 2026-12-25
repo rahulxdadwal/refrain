@@ -39,11 +39,21 @@ export async function youtubeLyrics(id, signal) {
   signal.throwIfAborted();
   const source = lyricSources(id);
   const plain = descriptionLyrics(source?.description);
-  if (plain) return { lines: [], plain };
-  if (!source?.captionUrl) return null;
+  const fallback = plain ? { lines: [], plain } : null;
+  if (!source?.captionUrl) return fallback;
+  try {
+    const lines = await timedCaptions(source.captionUrl, id, signal);
+    return lines?.length ? { lines } : fallback;
+  } catch (error) {
+    signal.throwIfAborted();
+    if (!fallback) throw error;
+    return fallback;
+  }
+}
 
+async function timedCaptions(captionUrl, id, signal) {
   // URLs come from page-world events. Only fetch this video's YouTube captions.
-  const url = new URL(source.captionUrl);
+  const url = new URL(captionUrl);
   if (
     url.origin !== "https://www.youtube.com" ||
     url.pathname !== "/api/timedtext" ||
@@ -58,6 +68,5 @@ export async function youtubeLyrics(id, signal) {
   if (!response.ok) return null;
   const body = await response.text();
   if (!body.trim()) return null;
-  const lines = captionLines(JSON.parse(body));
-  return lines.length ? { lines } : null;
+  return captionLines(JSON.parse(body));
 }
