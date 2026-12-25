@@ -252,3 +252,52 @@ test("automatic search can drop an uploader, but manual artist filters stay in f
   );
   assert.equal(await fetchLyrics(terms, 360, signal, undefined, { automatic: true }), null);
 });
+
+test("partial searches require the full title to be close and the recording to fit", async (t) => {
+  const terms = { track_name: "Chandni Raatein", artist_name: "Uploader" };
+  const hit = {
+    trackName: "Chaandni Raatein",
+    artistName: "North",
+    duration: 210,
+    syncedLyrics: "[00:01]Right",
+  };
+  const choices = [
+    { ...hit, trackName: "Chandni Raatein Remix", syncedLyrics: "[00:02]Wrong version" },
+    { ...hit, trackName: "Chandni", syncedLyrics: "[00:03]Substring" },
+    { ...hit, duration: 350, syncedLyrics: "[00:04]Wrong length" },
+    hit,
+  ];
+  t.mock.method(globalThis, "fetch", async (url) =>
+    Response.json(new URL(url).searchParams.get("q") === "Raatein" ? choices : []),
+  );
+  const signal = new AbortController().signal;
+  const auto = { automatic: true };
+  assert.equal((await fetchLyrics(terms, 214, signal, undefined, auto)).lines[0].text, "Right");
+  assert.equal(await fetchLyrics(terms, 0, signal, undefined, auto), null);
+  assert.equal(await fetchLyrics(terms, 214, signal), null);
+  assert.equal(await fetchLyrics({ ...terms, artist_name: "North" }, 0, signal), null);
+  choices.splice(2, 1);
+  assert.equal(
+    (await fetchLyrics({ ...terms, artist_name: "North" }, 0, signal)).lines[0].text,
+    "Right",
+  );
+});
+
+test("an aborted lookup never starts additional requests", async (t) => {
+  const controller = new AbortController();
+  const requests = t.mock.method(globalThis, "fetch", async () => {
+    controller.abort();
+    return Response.json([]);
+  });
+  await assert.rejects(
+    fetchLyrics(
+      { track_name: "Evening Lights", artist_name: "Channel" },
+      200,
+      controller.signal,
+      undefined,
+      { automatic: true },
+    ),
+    { name: "AbortError" },
+  );
+  assert.equal(requests.mock.callCount(), 1);
+});

@@ -65,6 +65,18 @@ const normalize = (value) =>
     .normalize("NFKD")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, "");
+
+// Compare the whole title even when a partial query retrieved the candidate.
+function closeSpelling(a, b) {
+  if (Math.min(a.length, b.length) < 8) return false;
+  const undouble = (s) => s.replace(/([a-z])\1+/g, "$1");
+  if (undouble(a) === undouble(b)) return true;
+  if (Math.abs(a.length - b.length) > 1 || !/^[a-z]+$/.test(a + b)) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + Number(a.length >= b.length)) === b.slice(i + Number(b.length >= a.length));
+}
+
 export function chooseLyrics(hits, terms, duration) {
   const title = normalize(catalogTitle(terms.track_name)),
     artist = normalize(terms.artist_name || "");
@@ -72,21 +84,33 @@ export function chooseLyrics(hits, terms, duration) {
     duration > 0 && Number.isFinite(duration) && h.duration > 0
       ? Math.abs(h.duration - duration)
       : null;
+  function matchesTitle(h) {
+    const candidate = normalize(
+      lookupTerms({ title: h.trackName, artist: h.artistName }).track_name,
+    );
+    const difference = gap(h);
+    if (candidate === title)
+      return !terms.inferred || (difference === null ? title.length >= 8 : difference <= 25);
+    if (!terms.approximate || !closeSpelling(title, candidate)) return false;
+    return difference === null ? !!artist : difference <= 12;
+  }
   const rank = (h) =>
     Number(!!h.syncedLyrics) * 4 +
     Number(normalize(h.artistName) === artist) * 2 -
     Math.min(1, (gap(h) ?? 60) / 60);
-  return hits
+  const matches = hits
     .filter(
       (h) =>
         h.trackName &&
         h.artistName &&
         (h.syncedLyrics || h.plainLyrics || h.instrumental) &&
-        normalize(lookupTerms({ title: h.trackName, artist: h.artistName }).track_name) === title &&
-        (!terms.inferred || (gap(h) === null ? title.length >= 8 : gap(h) <= 25)) &&
+        matchesTitle(h) &&
         (!artist || normalize(h.artistName).includes(artist)),
     )
-    .sort((a, b) => rank(b) - rank(a))[0];
+    .sort((a, b) => rank(b) - rank(a));
+  if ((terms.inferred || terms.approximate) && matches.length > 1 && gap(matches[0]) === null)
+    return undefined;
+  return matches[0];
 }
 
 async function lrclibLyrics(terms, duration, signal, automatic) {
@@ -96,11 +120,14 @@ async function lrclibLyrics(terms, duration, signal, automatic) {
     terms = { track_name: terms.track_name };
   }
   terms = { ...terms, track_name: catalogTitle(terms.track_name) };
+  // Bound the entire retry sequence, including shortened queries.
+  const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(12000)]);
   async function search(params, match = terms) {
+    requestSignal.throwIfAborted();
     const response = await fetch("https://lrclib.net/api/search?" + new URLSearchParams(params), {
       credentials: "omit",
       referrerPolicy: "no-referrer",
-      signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+      signal: requestSignal,
     });
     if (!response.ok) throw Error("Lyrics unavailable");
     return chooseLyrics(await response.json(), match, duration);
@@ -121,6 +148,25 @@ async function lrclibLyrics(terms, duration, signal, automatic) {
   if (!hit && automatic && terms.artist_name) {
     const titleOnly = { track_name: terms.track_name };
     hit = await search(titleOnly, { ...titleOnly, inferred: true });
+  }
+  if (!hit && normalize(terms.track_name).length >= 8) {
+    const words = terms.track_name.split(/\s+/);
+    const half = Math.ceil(words.length / 2);
+    const fragments = new Set([words.slice(0, half).join(" "), words.slice(-half).join(" ")]);
+    if (words.length === 1 && terms.artist_name) fragments.add(terms.artist_name);
+    for (const q of fragments) {
+      if (q === terms.track_name || normalize(q).length < 4) continue;
+      hit = await search(
+        { q },
+        {
+          track_name: terms.track_name,
+          artist_name: automatic ? "" : terms.artist_name,
+          inferred: automatic,
+          approximate: true,
+        },
+      );
+      if (hit) break;
+    }
   }
   if (!hit) return null;
   const lines = parseLyrics(hit.syncedLyrics || "");
