@@ -9,7 +9,19 @@ export const session = async (state) => {
 };
 
 export const video = () => document.querySelector("#movie_player video.html5-main-video");
-export const inAd = () => document.querySelector("#movie_player")?.classList.contains("ad-showing");
+export function inAd() {
+  const player = document.querySelector("#movie_player");
+  if (!player?.classList.contains("ad-showing")) return false;
+  const state = playerSnapshot("ad");
+  if (state && typeof state.adState === "number" && state.adState !== 1) {
+    const skipBtn = player.querySelector?.(
+      ".ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-ad-skip-button-slot button, .ytp-ad-skip-button-container button",
+    );
+    const hasVisibleSkip = Boolean(skipBtn && skipBtn.offsetWidth > 0 && !skipBtn.hidden);
+    if (!player.classList.contains("ad-interrupting") && !hasVisibleSkip) return false;
+  }
+  return true;
+}
 export const currentId = () => fromLink(location.href);
 function playerSnapshot(type) {
   let snapshot;

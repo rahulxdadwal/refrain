@@ -50,3 +50,15 @@ document.addEventListener("refrain:read-lyrics", () => {
     }),
   );
 });
+
+// Expose YouTube's ad state so stale ad-showing classes can be distinguished from active ads.
+document.addEventListener("refrain:read-ad", () => {
+  const player = document.querySelector("#movie_player");
+  const adState = player?.getAdState?.();
+  if (typeof adState !== "number") return;
+  document.dispatchEvent(
+    new CustomEvent("refrain:ad", {
+      detail: JSON.stringify({ adState, videoId: player?.getVideoData?.()?.video_id }),
+    }),
+  );
+});
