@@ -2,6 +2,8 @@
 
 A personal music mode for **www.youtube.com** on desktop Chrome and Brave. It keeps the YouTube player on screen while you browse a music library, run searches and edit your queue. No server, API key or paid service is required to run the extension.
 
+> Looking for the iPhone/iPad Safari preview? It is kept separately on the [`ios-safari`](https://github.com/rahulxdadwal/refrain/tree/ios-safari) branch (foreground-only, installed via Xcode).
+
 ## Install
 
 1. Open the [latest release](https://github.com/rahulxdadwal/refrain/releases/latest). Under **Assets**, download the versioned `Refrain-<version>.zip` file and extract it into a permanent folder. The **Source code** archives require a separate build.
@@ -36,9 +38,9 @@ Some in-stream ads still play. [YouTube says blocking ads violates its terms and
 
 ## Lyrics
 
-If the lyrics belong to another recording, click the search icon beside **Adjust sync** to change the title or artist. If lyrics are unavailable, Now Playing centers the artwork. Choose **Search lyrics** and enter a song title. Leave the artist blank to search across artists, or enter a name to narrow the results. Choose **Cancel** to return to the cover. Spaces in text fields leave playback unchanged.
+If the lyrics belong to another recording, click the search icon beside **Adjust sync** to change the title or artist. If lyrics are unavailable, Now Playing centers the artwork. Choose **Search lyrics** and enter a song title. Leave the artist blank to search across artists, or enter a name to narrow the results. Choose **Cancel** to return to the cover. Typing shortcuts (spaces, letters, digits, and arrow keys) inside Refrain text fields leave playback, mute, and seeking unchanged.
 
-Automatic lookup removes common video labels and can retry without the channel name. For longer titles, Refrain can search with part of the title and check the full spelling against each result. It uses playback duration to distinguish recordings when available. If several songs share a title, entering the performer narrows manual searches.
+Automatic lookup removes common video labels and can retry without the channel name. Refrain also handles reversed `Song - Artist | Producer` and prefixed `Lyrical:` / `Full Video:` titles, keeps Indic vowel signs distinct during matching, and allows minor spelling or transliteration differences on manual multi-word searches. For longer titles, Refrain can search with part of the title and check the full spelling against each result. It uses playback duration to distinguish recordings when available. If several songs share a title, entering the performer narrows manual searches.
 
 Drag the vertical grips toward the screen edges to fold the library or queue. Drag inward to restore them. Click a grip to toggle it, or focus it with Tab and use the arrow keys. **Expand lyrics** beside the close button folds both panels and hides the search bar. Click **Restore panels** to reverse it. Enter browser full screen first to hide the tabs as well.
 
