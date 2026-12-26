@@ -2,8 +2,11 @@
   "manifest_version": 3,
   "name": "Refrain – Music Mode for YouTube",
   "description": "Turn a regular YouTube tab into a personal music library and listening queue.",
-  "version": "0.4.6",
-  "permissions": ["storage", "declarativeNetRequest"],
+  "version": "0.4.7",
+  "permissions": [
+    "storage",
+    "declarativeNetRequest"
+  ],
   "background": {
     "service_worker": "worker.js"
   },
@@ -12,19 +15,31 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.youtube.com/*"],
-      "js": ["keyboard.js"],
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "keyboard.js"
+      ],
       "run_at": "document_start"
     },
     {
-      "matches": ["https://www.youtube.com/*"],
-      "js": ["navigate.js"],
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "navigate.js"
+      ],
       "run_at": "document_idle",
       "world": "MAIN"
     },
     {
-      "matches": ["https://www.youtube.com/*"],
-      "js": ["music.js"],
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "music.js"
+      ],
       "run_at": "document_idle"
     }
   ],
