@@ -1,3 +1,5 @@
+import { attachSession, bridgeSession, createSessionLogger } from "./session.js";
+import { onTrackEnd, adHandler } from "./playback.js";
 import { render } from "preact";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { Button, Cover, Label, art, Icon } from "../src/ui.jsx";
@@ -16,15 +18,18 @@ const mount = document.createElement("div");
 root.append(style, mount);
 document.documentElement.append(host);
 
-function readSong() {
+function readSong(previous) {
   const item = currentTrack();
   if (!item || item.title !== "YouTube video") return item;
-  const title =
+  if (inAd()) return previous?.id === item.id ? previous : item;
+  const title = (
     document.querySelector("ytm-slim-video-metadata-section-renderer h1, ytd-watch-metadata h1")
-      ?.textContent || document.title.replace(/ - YouTube$/, "");
-  const author = document.querySelector(
-    "ytm-slim-owner-renderer a, ytd-watch-metadata #channel-name a",
-  )?.textContent;
+      ?.textContent || document.title.replace(/^\(\d+\)\s+/, "").replace(/ - YouTube$/, "")
+  ).trim();
+  const authors = document.querySelectorAll(
+    "ytm-slim-owner-renderer .slim-owner-channel-name, ytm-slim-owner-renderer a, ytd-watch-metadata #channel-name a",
+  );
+  const author = Array.from(authors, (el) => el.textContent?.trim()).find(Boolean) || "";
   return track(item.id, title, author);
 }
 
@@ -66,44 +71,80 @@ function Player() {
   }, []);
   const [repeat, loop] = useState(false);
   const start = useRef();
+  const endRef = useRef();
+  const sessionActive = mode !== "closed";
+  useEffect(() => {
+    if (!sessionActive) return;
+    const stopBridge = bridgeSession(document, tell);
+    const stopSession = attachSession(navigator, video, tell, { viaBridge: true });
+    let debug = false;
+    try {
+      debug = localStorage.getItem("refrain:debug") === "1";
+    } catch {
+      /* Ignore storage errors. */
+    }
+    const stopLog = createSessionLogger(document, window, navigator, video, { enabled: debug });
+    return () => {
+      stopLog();
+      stopSession();
+      stopBridge();
+    };
+  }, [sessionActive]);
   const expanded = mode !== "closed" && mode !== "mini" && !!song;
   useEffect(() => {
-    storage.get("favorites").then((data) => save(data.favorites || []));
+    storage.get("favorites").then((data) => {
+      save(Array.isArray(data?.favorites) ? data.favorites : []);
+    });
   }, []);
   useEffect(() => {
-    let ticks = 0,
-      lastSkip;
+    if (!filter) return;
+    const ads = adHandler(document, video, inAd, currentId);
+    const tick = () => {
+      try {
+        ads.update();
+      } catch {
+        ads.reset();
+      }
+    };
+    const interval = setInterval(tick, 200);
+    document.addEventListener("emptied", ads.reset, true);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("emptied", ads.reset, true);
+      ads.reset();
+    };
+  }, [filter]);
+  useEffect(() => {
+    let ticks = 0;
+    let wasAd = false;
     function update() {
       if (mode === "closed" && currentId() === (song?.id ?? null)) return;
-      if (ticks++ % 4 === 0 || currentId() !== song?.id) setSong(readSong());
+      const adNow = Boolean(inAd());
+      const exitedAd = wasAd && !adNow;
+      wasAd = adNow;
+      if (
+        ticks++ % 4 === 0 ||
+        exitedAd ||
+        currentId() !== song?.id ||
+        (!adNow && song?.title === "YouTube video")
+      ) {
+        setSong((prev) => readSong(prev));
+      }
       const v = video();
-      if (filter && inAd() && mode !== "closed") {
-        const skip = document.querySelector(
-          ".ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern",
-        );
-        if (
-          skip?.offsetWidth &&
-          !skip.matches(":disabled,[aria-disabled=true]") &&
-          skip !== lastSkip
-        ) {
-          lastSkip = skip;
-          skip.click();
-        }
-      } else lastSkip = undefined;
       set({
         playing: v && !v.paused,
         ready: !!v,
         time: v?.currentTime || 0,
         length: Number.isFinite(v?.duration) ? v.duration : 0,
         muted: v?.muted,
-        ad: inAd(),
+        ad: adNow,
         air: !!v?.webkitShowPlaybackTargetPicker,
       });
     }
     update();
     const timer = setInterval(update, mode === "closed" ? 900 : 350);
     return () => clearInterval(timer);
-  }, [song?.id, filter, mode]);
+  }, [song?.id, song?.title, mode]);
   useEffect(() => {
     if (!expanded) return;
     const html = document.documentElement,
@@ -119,15 +160,31 @@ function Player() {
     };
   }, [expanded]);
   useEffect(() => {
-    const ended = (e) => {
-      if (repeat && e.target === video() && !inAd()) {
-        e.target.currentTime = 0;
-        e.target.play().catch(() => tell("Tap Play to repeat."));
-      }
+    if (mode === "closed" || !song) return;
+    const stop = onTrackEnd({
+      doc: document,
+      id: song.id,
+      currentId,
+      video,
+      inAd,
+      repeat,
+      tell,
+      advance() {
+        const [next] = suggestions();
+        if (!next) return tell("No next video available.");
+        const link = Array.from(document.querySelectorAll('a[href*="/watch?"]')).find(
+          (a) => fromLink(a.href) === next.id && !a.target,
+        );
+        if (link) link.click();
+        else select(next);
+      },
+    });
+    endRef.current = stop;
+    return () => {
+      if (endRef.current === stop) endRef.current = undefined;
+      stop();
     };
-    document.addEventListener("ended", ended, true);
-    return () => document.removeEventListener("ended", ended, true);
-  }, [repeat]);
+  }, [repeat, song?.id, mode === "closed"]);
   useEffect(() => {
     if (message) {
       const t = setTimeout(() => tell(""), 3000);
@@ -146,14 +203,18 @@ function Player() {
     fav = favorites.some((t) => t.id === song.id);
   const { playing, ready, time = 0, length = 0, ad, muted, air } = status;
   function select(t) {
+    endRef.current?.cancel?.();
     location.assign("/watch?v=" + t.id + "#refrain");
   }
   function skip(dir) {
+    endRef.current?.cancel?.();
     const native = document.querySelector(dir > 0 ? ".ytp-next-button" : ".ytp-prev-button");
     if (native && !native.disabled && native.getAttribute("aria-disabled") !== "true")
       native.click();
-    else if (dir < 0) video().currentTime = 0;
-    else {
+    else if (dir < 0) {
+      const v = video();
+      if (v && !inAd()) v.currentTime = 0;
+    } else {
       const [next] = suggestions();
       if (next) select(next);
       else tell("No next video available.");
