@@ -1,69 +1,145 @@
 # Refrain
 
-A personal music mode for **www.youtube.com** on desktop Chrome and Brave. It keeps the YouTube player on screen while you browse a music library, run searches and edit your queue. No server, API key or paid service is required to run the extension.
+**A personal music mode for YouTube on desktop Chrome and Brave.**
 
-> Looking for the iPhone/iPad Safari preview? It is kept separately on the [`ios-safari`](https://github.com/rahulxdadwal/refrain/tree/ios-safari) branch (foreground-only, installed via Xcode).
+Refrain transforms any `www.youtube.com` watch page into a focused music library with a floating player, synced lyrics, queue management, favourites, playlists, and lightweight ad filtering—with no backend server, API key, account, or subscription required.
 
-## Install
+[![Latest Release](https://img.shields.io/github/v/release/rahulxdadwal/refrain?label=desktop)](https://github.com/rahulxdadwal/refrain/releases/latest)
+[![Manifest V3](https://img.shields.io/badge/manifest-v3-2b6cb0)](manifest.json)
+[![Node](https://img.shields.io/badge/node-%E2%89%A522-339933)](package.json)
 
-1. Open the [latest release](https://github.com/rahulxdadwal/refrain/releases/latest). Under **Assets**, download the versioned `Refrain-<version>.zip` file and extract it into a permanent folder. The **Source code** archives require a separate build.
+> **Looking for iPhone / iPad Safari?**  
+> The iOS Safari preview is maintained separately on the [`ios-safari`](https://github.com/rahulxdadwal/refrain/tree/ios-safari) branch (tag `safari-v0.1.0`) so the desktop Chrome/Brave extension stays clean on `main`. See [Platform matrix](#platform-matrix) below.
+
+---
+
+## Platform matrix
+
+| Platform | Branch / Release | Status | Notes |
+| --- | --- | --- | --- |
+| **Chrome, Brave, Edge, Arc** (Desktop) | `main` / [`v0.4.7`](https://github.com/rahulxdadwal/refrain/releases/latest) | Stable | Free, no expiry, load unpacked via developer mode |
+| **Safari** (iPhone / iPad) | [`ios-safari`](https://github.com/rahulxdadwal/refrain/tree/ios-safari) / `safari-v0.1.0` | Preview | Foreground-only; installed via Xcode |
+
+> Chrome and Brave on iOS do not support extensions, so mobile installs are scoped to Safari on the separate `ios-safari` branch.
+
+---
+
+## Features
+
+- **Focused music layout** — keeps the native YouTube player visible while replacing page clutter with a library, queue, and bottom dock. Includes resizable side panels, full-screen music view, and dark/light themes.
+- **Synced lyrics** — fetches timed lyrics from [LRCLIB](https://lrclib.net/) with fallback to YouTube timed captions and video descriptions (**Estimated timing**). Supports manual search, minor spelling/transliteration tolerance, reversed/label-prefixed YouTube titles, Indic vowel-sign matching, speed-edit scaling, and per-track **Adjust sync** offsets.
+- **Local library & queue** — favourites, custom playlists, listening history (last 100 distinct tracks), and drag-free queue reordering/promotion stored locally in the browser profile.
+- **Smart artwork framing** — automatically trims solid side bars when square cover art is embedded in a wide YouTube thumbnail; preserves full width for wide artwork.
+- **Built-in ad filtering** — toggleable `declarativeNetRequest` filter scoped strictly to active Music Mode tabs on `www.youtube.com`, paired with automatic Skip button clicking when available.
+- **Safe keyboard handling** — typing shortcuts (spaces, letters, digits, arrow keys) inside Refrain text fields stay local and never toggle mute, pause, or seek on YouTube.
+
+---
+
+## Installation (Chrome & Brave)
+
+1. Open the [latest release](https://github.com/rahulxdadwal/refrain/releases/latest). Under **Assets**, download **`Refrain-<version>.zip`** (not the auto-generated Source code archives) and extract it to a permanent folder.
 2. Open `chrome://extensions` or `brave://extensions` and enable **Developer mode**.
-3. Click **Load unpacked** and choose the extracted folder containing `manifest.json` and `music.js`. Keep that folder in place.
-4. Refresh any open YouTube tabs. Click **Music mode** in the YouTube header or use the Refrain toolbar action. Choose **Back to YouTube** to leave the mode.
+3. Click **Load unpacked** and select the extracted folder containing `manifest.json` and `music.js`. Keep that folder on disk.
+4. Refresh any open YouTube tabs. Click **Music mode** in the YouTube header (or click the Refrain toolbar icon). Click **Back to YouTube** to exit.
 
-**Updating an existing installation?** Replace the files inside the same extension folder, click **Reload** on the Refrain card, then refresh YouTube. Removing the extension deletes your local library.
+**Updating:** Replace the files in the same extracted folder, click **Reload** on the Refrain card, and refresh YouTube. Removing the extension deletes your local library.
 
-## Listening
+---
 
-In **Up next**, click a track to play it immediately. Hover over a later track or tab to its up arrow to move it to the front without changing the current song. Click the cover or title below the video to open **Now Playing**.
+## Usage & Shortcuts
 
-Click the **thumbnail, title or artist** in the floating player to open **Now Playing**. The cover appears beside the lyrics or above them in a narrow window. Refrain trims solid side bars when it detects square artwork inside a wide YouTube thumbnail. Other thumbnails keep their full width.
+### Keyboard shortcuts
 
-In lyrics view, the cover thumbnail at the top right opens **Now Playing** even when the dock is hidden. Click either cover, click **×** or press **Esc** to return to your previous layout.
+| Shortcut | Action |
+| --- | --- |
+| `Cmd K` / `Ctrl K` | Search YouTube or paste a `watch` / `youtu.be` URL |
+| `Space` | Play or pause (outside text fields and buttons) |
+| `Esc` | Close **Now Playing**, leave full screen, or return from lyrics |
+| `Tab` + `ArrowLeft` / `ArrowRight` | Resize the library or queue panel grip |
 
-Click the four-corner icon beside **Back to YouTube** to put the entire music view in full screen. Move the pointer to the bottom edge or tab into the controls to reveal the dock. It stays visible on touch-only devices. Press **Esc** or click the icon again to leave. The browser may briefly reveal its controls at the top edge.
+### Panels & Now Playing
 
-- Press **⌘ K** or **Ctrl K** to search regular YouTube or paste a watch or youtu.be link. Press **Space** outside text fields and buttons to play or pause.
-- The opening selection is curated. **From YouTube** shows suggestions available on the underlying page, which can include non-music videos. The local library adds favourites, playlists and the last 100 distinct videos played in music mode.
-- Use the three-dot menu to save a video or add it to the queue. Open **Queue** to reorder or remove tracks. Selecting a shelf track also adds the remaining shelf tracks after existing queue items.
-- Track changes use YouTube’s in-page navigation. If it is unavailable, Refrain opens the watch page normally. Buffering can still cause a pause. The browser may require a click on the native player to start playback. YouTube can continue autoplay when the queue runs out.
+- **Open Now Playing:** click the thumbnail, title, or artist in the floating player (or the cover shortcut in the top-right corner of lyrics view). Click the cover, **×**, or press `Esc` to return.
+- **Queue management:** click any track in **Up next** to play it immediately. Selecting a shelf track queues the remaining tracks after existing items. Use the up arrow to promote a track without interrupting playback.
+- **Collapsible layout:** drag either vertical grip outward to fold the library or queue, or click **Expand lyrics** to hide both panels and the search bar.
+- **Full screen:** click the four-corner icon next to **Back to YouTube**. Move the pointer to the bottom edge (or tab into controls) to reveal the dock; it stays visible on touch-only devices.
+- **Navigation:** track switches use YouTube's in-page router and fall back to standard navigation when unavailable. Buffering or browser autoplay rules may occasionally require a click on the native player.
 
-## Ad blocker
-
-Refrain includes an **Ad blocker** switch above the theme control. It defaults to on and remembers your choice across Music Mode tabs. No second extension is needed.
-
-Chrome’s `declarativeNetRequest` permission lets Refrain block requests to selected advertising domains and YouTube ad endpoints. The rules apply only to requests initiated by www.youtube.com in Music Mode tabs. Refrain removes the tab from the rules when you exit Music Mode or close the tab. It also clicks YouTube’s Skip button when available.
-
-Some in-stream ads still play. [YouTube says blocking ads violates its terms and may restrict playback](https://support.google.com/youtube/answer/14129599?hl=en). To disable filtering and automatic skipping, turn **Ad blocker** off. Refresh YouTube if playback was interrupted.
+---
 
 ## Lyrics
 
-If the lyrics belong to another recording, click the search icon beside **Adjust sync** to change the title or artist. If lyrics are unavailable, Now Playing centers the artwork. Choose **Search lyrics** and enter a song title. Leave the artist blank to search across artists, or enter a name to narrow the results. Choose **Cancel** to return to the cover. Typing shortcuts (spaces, letters, digits, and arrow keys) inside Refrain text fields leave playback, mute, and seeking unchanged.
+Open lyrics via the speech-bubble button beside the heart icon in the floating player.
 
-Automatic lookup removes common video labels and can retry without the channel name. Refrain also handles reversed `Song - Artist | Producer` and prefixed `Lyrical:` / `Full Video:` titles, keeps Indic vowel signs distinct during matching, and allows minor spelling or transliteration differences on manual multi-word searches. For longer titles, Refrain can search with part of the title and check the full spelling against each result. It uses playback duration to distinguish recordings when available. If several songs share a title, entering the performer narrows manual searches.
+- **Source priority:** synced LRCLIB lyrics → timed YouTube captions → plain LRCLIB lyrics or a labeled video-description section (**Estimated timing**, evenly spaced once duration is known).
+- **Title matching:** strips common upload labels, handles reversed `Song - Artist | Producer` and prefixed `Lyrical:` / `Full Video:` titles, keeps Indic vowel signs (e.g., Gurmukhi/Devanagari matras) distinct, and uses track duration to pick the right recording.
+- **Slowed / sped-up edits:** extracts the credited performer beside speed tags and scales timestamps proportionally when source and playback durations are available.
+- **Manual search & corrections:** click the search icon next to **Adjust sync** (or **Search lyrics** when unavailable). Leave the artist blank to search broadly, or fill it in to narrow results. Manual multi-word searches tolerate minor spelling or transliteration differences.
+- **Manual sync:** click **Adjust sync**, then click the line you currently hear to apply a track-local timing offset.
+- **Browse & follow:** scroll freely—auto-follow pauses for 3 seconds (or click **Follow playback** to resume immediately). Seeking or clicking any line jumps playback and re-enables tracking.
 
-Drag the vertical grips toward the screen edges to fold the library or queue. Drag inward to restore them. Click a grip to toggle it, or focus it with Tab and use the arrow keys. **Expand lyrics** beside the close button folds both panels and hides the search bar. Click **Restore panels** to reverse it. Enter browser full screen first to hide the tabs as well.
+YouTube ads automatically pause lyric tracking so ad durations never contaminate song lookup or timing.
 
-Click the speech bubble beside the heart on the floating player. Timed lyrics follow playback. Seeking in either player or clicking a line immediately resumes tracking. Scroll to browse, then pause scrolling for three seconds to return to the current line, or choose **Follow playback** to return sooner. For a video with a longer intro, turn on **Adjust sync** and click the line you hear. Toggle it off to cancel. The offset applies while this view stays open for this track. Press Escape to return to your library.
+---
 
-While the lyrics view is open, Refrain sends search terms drawn from the song title and artist or channel name to [LRCLIB](https://lrclib.net/) without cookies or a referrer. The request runs independently of playback. Refrain prefers synced lyrics from LRCLIB, then timed YouTube captions. If only plain lyrics from LRCLIB or a labeled section in the video description are available, **Estimated timing** spaces the lines evenly across the video once its duration is known. **Adjust sync** can correct a constant delay. Estimates can drift during instrumental breaks or tempo changes. Captions may be auto-generated and can contain mistakes. Some tracks have no lyrics from either source. For slowed and sped-up edits, Refrain uses the performer credited alongside the speed label and estimates timing from the two durations when possible. Cuts and extra intros can affect alignment. YouTube ads pause lyric tracking.
+## Ad Filtering
+
+Refrain includes an **Ad blocker** switch above the theme toggle (enabled by default; preference persists across Music Mode tabs).
+
+- Uses Chrome's `declarativeNetRequest` permission to block selected ad domains and YouTube ad endpoints **only** for requests initiated by `www.youtube.com` inside active Music Mode tabs.
+- Removes tab rules automatically when you exit Music Mode or close the tab, and clicks YouTube's Skip button when visible and enabled.
+- Does not block YouTube's primary media domain (`googlevideo.com`).
+
+> Some server-stitched in-stream ads can still play. Note that [YouTube says blocking ads violates its terms and may restrict playback](https://support.google.com/youtube/answer/14129599?hl=en). Turn **Ad blocker** off and refresh YouTube if playback is interrupted.
+
+---
+
+## Privacy & Limitations
+
+- **Scope:** runs exclusively on `https://www.youtube.com/`. No analytics, telemetry, or Refrain-operated server.
+- **Network requests:** searches go directly to YouTube, thumbnails load from `i.ytimg.com`, and when the lyrics view is open, track title/artist terms are sent to `lrclib.net` without cookies or a referrer.
+- **Storage:** favourites, playlists, history, and theme are stored in `chrome.storage.local` (shared across tabs/accounts in the same browser profile). Active tab queue and current search live in `chrome.storage.session`.
+- **Independence:** Refrain is an unofficial browser customization. It does not download audio, bypass sign-in/consent/age gates, or grant YouTube Premium features. YouTube layout changes can affect parsing, positioning, or suggestions.
+
+---
 
 ## Troubleshooting
 
-- If Music mode is missing after installation, refresh the YouTube tab and check that Refrain is enabled in the browser extensions page.
-- If an update does not appear, click **Reload** on the extension card and refresh YouTube.
-- If lyrics do not match, use **Search lyrics** to edit the song title and artist. For a timing mismatch, enable **Adjust sync** and select the line currently playing.
+| Issue | Fix |
+| --- | --- |
+| **Music mode** button missing | Refresh the YouTube tab and confirm Refrain is enabled in `chrome://extensions` / `brave://extensions`. |
+| Update not taking effect | Replace files in the existing folder, click **Reload** on the extension card, then refresh YouTube. |
+| Wrong or missing lyrics | Click **Search lyrics** to edit the title/artist (leave artist blank for broader matching). |
+| Lyrics out of sync | Toggle **Adjust sync** and click the line currently playing. |
+| Ad interferes with playback | Toggle **Ad blocker** off and refresh the YouTube tab. |
 
-## Privacy and limitations
-
-The content script runs only on https://www.youtube.com/. Search requests go directly to YouTube and artwork loads from YouTube's thumbnail service. Existing YouTube account and watch history settings apply. No analytics or Refrain server. Local library data and theme are shared across tabs and YouTube accounts in the same browser profile. The tab queue and current search live in extension session storage. Removing the extension deletes local data.
-
-This is an independent browser customization. It does not extract audio, download music or provide Premium entitlements. Playback depends on YouTube and the browser. Page changes can break search parsing, video positioning or suggestions. If a video needs sign-in, consent or age verification, return to YouTube to complete that step.
+---
 
 ## Development
 
-With Node.js 22 or newer, run `npm ci && npm run build` from the source checkout. Load the resulting `dist` folder using the steps above. After rebuilding, reload the extension and refresh YouTube.
+**Requirements:** Node.js 22 or newer.
 
-Run `npx playwright install chromium` once or set `CHROME_PATH` to a Chrome for Testing executable. Run `npm test` to rebuild and execute unit and isolated extension tests. Tests use a local fixture and a disposable browser profile. Live playback requires a separate smoke test on YouTube.
+```bash
+npm ci
+npm run build
+```
 
-The Manifest V3 content script uses Preact and Lucide icons. esbuild bundles all executable code locally.
+Load the generated `dist/` folder as an unpacked extension. After rebuilding, reload the extension and refresh YouTube.
+
+### Tests
+
+```bash
+# Optional one-time browser install (or point CHROME_PATH to an existing Chromium binary)
+npx playwright install chromium
+
+npm test
+```
+
+`npm test` rebuilds `dist/` and runs unit tests alongside an isolated Chromium Playwright suite using local fixtures and a disposable browser profile. Live YouTube playback should be smoke-tested separately.
+
+### Tech stack
+
+- **UI:** Preact
+- **Icons:** Lucide
+- **Bundler:** esbuild (all executable code bundled locally)
+- **Platform:** Chromium Manifest V3
