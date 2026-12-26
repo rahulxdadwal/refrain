@@ -416,11 +416,32 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     // Model the host player's shortcuts, including capture and key release.
     await page.evaluate(() => {
       window.playerKeys = [];
+      window.playerMuteToggles = 0;
+      const v = document.querySelector("video");
+      v.muted = false;
+      window.playerBefore = { muted: v.muted, paused: v.paused, time: v.currentTime };
       for (const type of ["keydown", "keypress", "keyup"]) {
         window.addEventListener(
           type,
           (event) => {
             if (event.code === "Space") window.playerKeys.push(type);
+            if (type === "keydown") {
+              if (/^[mM]$/.test(event.key)) {
+                event.preventDefault();
+                v.muted = !v.muted;
+                window.playerMuteToggles++;
+                window.playerKeys.push("mute:" + event.key);
+              } else if (/^[kjKlL0-9]$/.test(event.key)) {
+                event.preventDefault();
+                if (/^[kK]$/.test(event.key)) {
+                  if (v.paused) v.play();
+                  else v.pause();
+                } else {
+                  v.currentTime = Math.max(0, v.currentTime + 5);
+                }
+                window.playerKeys.push("key:" + event.key);
+              }
+            }
           },
           true,
         );
@@ -428,9 +449,25 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     });
     const titleField = app.getByLabel("Song title");
     await titleField.fill("");
+    await titleField.pressSequentially("hum M jkl 123");
+    assert.equal(await titleField.inputValue(), "hum M jkl 123");
+    const artistField = app.getByLabel("Artist (optional)", { exact: true });
+    await artistField.fill("");
+    await artistField.pressSequentially("hum M jkl 123");
+    assert.equal(await artistField.inputValue(), "hum M jkl 123");
+    assert.deepEqual(await page.evaluate(() => window.playerKeys), []);
+    assert.equal(await page.evaluate(() => window.playerMuteToggles), 0);
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const v = document.querySelector("video");
+        return { muted: v.muted, paused: v.paused, time: v.currentTime };
+      }),
+      await page.evaluate(() => window.playerBefore),
+    );
+    await titleField.fill("");
     await titleField.pressSequentially("Star boy");
     assert.equal(await titleField.inputValue(), "Star boy");
-    const artistField = app.getByLabel("Artist (optional)", { exact: true });
+    await artistField.fill("");
     assert.equal(await artistField.inputValue(), "");
     await titleField.fill("   ");
     await titleField.press("Enter");
@@ -448,6 +485,19 @@ test("music mode, keyboard, persistence, queue, search failure and exit", async 
     await artistField.pressSequentially("The Weeknd");
     assert.equal(await artistField.inputValue(), "The Weeknd");
     assert.deepEqual(await page.evaluate(() => window.playerKeys), []);
+    await button("Cancel").click();
+    await button("Opening line").waitFor();
+    // Outside an editor, pressing m must reach the host player once.
+    await page.keyboard.press("m");
+    assert.equal(await page.evaluate(() => window.playerMuteToggles), 1);
+    assert.equal(await page.locator("video").evaluate((v) => v.muted), true);
+    // Reset mute before continuing.
+    await page.keyboard.press("m");
+    assert.equal(await page.evaluate(() => window.playerMuteToggles), 2);
+    assert.equal(await page.locator("video").evaluate((v) => v.muted), false);
+    await button("Search lyrics").click();
+    await titleField.fill("Starboy");
+    await artistField.fill("The Weeknd");
     await button("Search lyrics").click();
     await button("Opening line").waitFor();
     await button("Close Now Playing").click();
