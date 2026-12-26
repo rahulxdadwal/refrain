@@ -1,6 +1,6 @@
 # Refrain for Safari on iPhone and iPad
 
-This preview runs on YouTube watch pages in Safari. The mini player floats inside the page. It does not create a Home Screen widget or replace iOS playback controls.
+This preview runs on YouTube watch pages in Safari. The mini player floats inside the page. It does not create a Home Screen widget or replace iOS playback controls. Playback is foreground-only: iOS Safari suspends inline YouTube video when switching apps or locking the screen, and YouTube unloads the stream while hidden; tap **Play** after returning to Safari to resume.
 
 ## Build and install
 
@@ -17,4 +17,8 @@ The list button shows recommendations found on the page. Under **More options**,
 
 ## Ad filtering
 
-The default rules block selected ad requests initiated by mobile and desktop YouTube pages in Safari, including while the panel is closed. Refrain also tries the available Skip button while its player is open. The switch changes filtering across YouTube tabs. Reload open tabs after switching. Some video ads still play. If playback is interrupted, turn the blocker off and refresh.
+The default rules block selected ad requests initiated by mobile and desktop YouTube pages in Safari, including while the panel is closed. With filtering enabled, Refrain checks for a Skip button even while its panel is closed. For detected ads up to 60 seconds long, it also tries to seek near the end and temporarily mutes the ad. The switch changes filtering across YouTube tabs. Reload open tabs after switching. Some video ads still play. If playback is interrupted, turn the blocker off and refresh.
+
+## Simulator playback
+
+Run `npm run build:safari -- --simulator` before building in Xcode for the iOS simulator. This tells YouTube AV1 is unavailable before player startup, so it can choose a different codec. Reload the page after installing. Run `npm run build:safari` again before packaging for distribution.

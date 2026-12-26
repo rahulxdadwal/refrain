@@ -1,5 +1,7 @@
 node_modules/
 dist/
+safari/dist/
+xcuserdata/
 .hallmark/
 *.zip
 .DS_Store
