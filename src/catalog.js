@@ -17,11 +17,24 @@ export function fromLink(input) {
 }
 
 // Some label uploads use "Song - Lyrical (version) | Singer | ..."
-// instead of "Artist - Song". Also repair entries saved by older builds.
+// or "Lyrical: Song | Singer | ..." instead of "Artist - Song".
+// Also repair entries saved by older builds.
 export function resolveCredits(song) {
   const [format, credit] = song.title.split("|").map((part) => part.trim());
+  const noiseCredit =
+    /^(?:ft\.?|feat\.?|featuring|official|lyrics?|out now|full video|\d{4})\b/i;
+  const prefixed = format.match(
+    /^(?:official\s+)?(?:lyrical(?:\s+video)?|lyrics?|lyric\s+video|music\s+video|audio(?:\s+song)?|video\s+song|full\s+(?:video(?:\s+song)?|song)|video)\s*[:：–—-]\s*(.+)$/i,
+  );
+  if (prefixed?.[1]?.trim()) {
+    return {
+      ...song,
+      title: prefixed[1].trim(),
+      artist: credit && !noiseCredit.test(credit) ? credit : song.artist,
+    };
+  }
   const lyrical = format.match(
-    /^(.+?)\s*[(\[](?:official\s+)?(?:lyrical|lyrics?)\s+video[)\]]\s*(.*)$/i,
+    /^(.+?)\s*[(\[](?:official\s+)?(?:lyrical|lyrics?)(?:\s+video)?[)\]]\s*(.*)$/i,
   );
   const singer = lyrical?.[2] || credit;
   // Label uploads often put the performer immediately after the format.
@@ -30,12 +43,7 @@ export function resolveCredits(song) {
     format
       .replace(/\s*[(\[]official\s+(?:(?:music\s+)?video|audio|visuali[zs]er)[)\]]$/i, "")
       .trim();
-  if (
-    name &&
-    name !== format &&
-    singer &&
-    !/^(?:ft\.?|feat\.?|featuring|official|lyrics?|out now|full video|\d{4})\b/i.test(singer)
-  )
+  if (name && name !== format && singer && !noiseCredit.test(singer))
     return { ...song, title: name, artist: singer };
   if (
     !/^(?:official\s+)?(?:lyrical|lyrics?|lyric video|music video|audio|video song|video)\b/i.test(
@@ -63,8 +71,30 @@ export function track(id, rawTitle, channel = "", duration = "") {
     .replace(/VEVO$/i, "");
   const split = title.match(/^(.{1,55}?)\s+[-–—]\s+(.+)$/);
   if (split) {
-    artist = split[1];
-    title = split[2];
+    const left = split[1].trim();
+    const right = split[2].trim();
+    const norm = (v) =>
+      v
+        .normalize("NFKD")
+        .toLowerCase()
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+    const rightParts = right
+      .split("|")
+      .map((part) => part.replace(/\s*[([].*$/, "").trim())
+      .filter(Boolean);
+    const channelNorm = norm(artist);
+    if (
+      channelNorm &&
+      norm(left) !== channelNorm &&
+      rightParts.some((part) => norm(part) === channelNorm)
+    ) {
+      title = left;
+      artist = rightParts[0];
+    } else {
+      artist = left;
+      title = right;
+    }
   }
   return resolveCredits({ id, title, artist: artist || "YouTube", duration });
 }

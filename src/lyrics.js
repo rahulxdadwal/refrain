@@ -94,7 +94,67 @@ const normalize = (value) =>
   value
     .normalize("NFKD")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, "");
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+
+const qualifiers =
+  /^(?:remix|lofi|slowed|sped|reverb|unplugged|acoustic|live|cover|instrumental|karaoke|mashup|version)$/i;
+
+function editDistance(a, b) {
+  const m = a.length,
+    n = b.length;
+  const dp = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const next = dp[j];
+      dp[j] =
+        a[i - 1] === b[j - 1]
+          ? prev
+          : 1 + Math.min(prev, dp[j], dp[j - 1]);
+      prev = next;
+    }
+  }
+  return dp[n];
+}
+
+function wordsSimilar(a, b) {
+  if (a === b) return true;
+  const min = Math.min(a.length, b.length);
+  const d = editDistance(a, b);
+  if (min >= 3 && d <= 1) return true;
+  if (min >= 4 && d <= 2) {
+    let prefix = 0;
+    while (prefix < min && a[prefix] === b[prefix]) prefix++;
+    if (prefix >= 3) return true;
+  }
+  return false;
+}
+
+function closeTokens(rawA, rawB) {
+  const split = (s) =>
+    s
+      .split(/\s+/)
+      .map(normalize)
+      .filter(Boolean);
+  const a = split(rawA),
+    b = split(rawB);
+  if (a.length < 2 || b.length < 2) return false;
+  for (const w of b) {
+    if (qualifiers.test(w) && !a.includes(w)) return false;
+  }
+  const used = new Set();
+  let matched = 0;
+  for (const wa of a) {
+    const idx = b.findIndex((wb, j) => !used.has(j) && wordsSimilar(wa, wb));
+    if (idx >= 0) {
+      used.add(idx);
+      matched++;
+    }
+  }
+  return matched / a.length >= 0.75 && matched / b.length >= 0.75;
+}
 
 // Compare the whole title even when a partial query retrieved the candidate.
 function closeSpelling(a, b) {
@@ -108,21 +168,24 @@ function closeSpelling(a, b) {
 }
 
 export function chooseLyrics(hits, terms, duration) {
-  const title = normalize(catalogTitle(terms.track_name)),
+  const titleText = catalogTitle(terms.track_name);
+  const title = normalize(titleText),
     artist = normalize(terms.artist_name || "");
   const gap = (h) =>
     duration > 0 && Number.isFinite(duration) && h.duration > 0
       ? Math.abs(h.duration - duration)
       : null;
   function matchesTitle(h) {
-    const candidate = normalize(
-      lookupTerms({ title: h.trackName, artist: h.artistName }).track_name,
-    );
+    const candidateText = lookupTerms({ title: h.trackName, artist: h.artistName }).track_name;
+    const candidate = normalize(candidateText);
     const difference = gap(h);
     if (candidate === title)
       return !terms.inferred || (difference === null ? title.length >= 8 : difference <= 25);
-    if (!terms.approximate || !closeSpelling(title, candidate)) return false;
-    return difference === null ? !!artist : difference <= 12;
+    if (!terms.approximate) return false;
+    if (closeSpelling(title, candidate)) return difference === null ? !!artist : difference <= 12;
+    if (terms.manual && closeTokens(titleText, candidateText))
+      return difference === null ? true : difference <= 25;
+    return false;
   }
   // Prefer a plausible recording over a different-length namesake, even
   // when the latter has timestamps. Break close ties in favor of sync.
@@ -163,7 +226,10 @@ async function lrclibLyrics(terms, duration, signal, automatic) {
       signal: requestSignal,
     });
     if (!response.ok) throw Error("Lyrics unavailable");
-    return chooseLyrics(await response.json(), match, duration);
+    const json = await response.json();
+    const exact = chooseLyrics(json, match, duration);
+    if (exact || automatic || match.approximate) return exact;
+    return chooseLyrics(json, { ...match, approximate: true, manual: true }, duration);
   }
   let hit = await search(terms.artist_name ? terms : { track_name: terms.track_name });
   // LRCLIB's fielded and free-text indexes can return different recordings.
@@ -196,6 +262,7 @@ async function lrclibLyrics(terms, duration, signal, automatic) {
           artist_name: automatic ? "" : terms.artist_name,
           inferred: automatic,
           approximate: true,
+          manual: !automatic,
         },
       );
       if (hit) break;
