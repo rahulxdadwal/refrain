@@ -130,31 +130,37 @@ export function Lyrics({ song, close, wide, toggleWide, openCover }) {
   const { track_name, artist_name } = manual ?? detected;
   const [attempt, retry] = useState(0);
   const [result, set] = useState();
+  const [adActive, setAdActive] = useState(() => Boolean(inAd()));
   useEffect(() => {
+    const check = () => setAdActive(Boolean(inAd()));
+    check();
+    const t = setInterval(check, 400);
+    return () => clearInterval(t);
+  }, [song.id]);
+  useEffect(() => {
+    if (adActive && !manual) {
+      set(undefined);
+      return;
+    }
     const controller = new AbortController();
     set(undefined);
     const timer = setTimeout(() => {
-      fetchLyrics(
-        { track_name, artist_name, speed },
-        video()?.duration || 0,
-        controller.signal,
-        song.id,
-        {
-          automatic: !manual,
-        },
-      )
+      const dur = !inAd() && Number.isFinite(video()?.duration) ? video().duration : 0;
+      fetchLyrics({ track_name, artist_name, speed }, dur, controller.signal, song.id, {
+        automatic: !manual,
+      })
         .then((data) => {
-          if (!controller.signal.aborted) set(data);
+          if (!controller.signal.aborted && currentId() === song.id) set(data);
         })
         .catch(() => {
-          if (!controller.signal.aborted) set({ error: true });
+          if (!controller.signal.aborted && currentId() === song.id) set({ error: true });
         });
     }, 200);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [song.id, track_name, artist_name, speed, attempt, manual]);
+  }, [song.id, track_name, artist_name, speed, attempt, manual, adActive]);
   const [duration, setDuration] = useState(0);
   const plain = result?.lines?.length ? null : result?.plain;
   useEffect(() => {

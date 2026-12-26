@@ -376,3 +376,94 @@ test("scale timestamps only for compatible speed edits with known durations", ()
     speed: "sped",
   });
 });
+
+test("reversed Song - Artist | Producer titles flip when matching channel", () => {
+  for (const channel of ["SUKHA", "Sukha - Topic", "PRODGK"]) {
+    const song = track("abcdefghijk", "ATTRACTION - SUKHA | PRODGK (Official Video)", channel);
+    assert.equal(song.title, "ATTRACTION", channel);
+    assert.equal(song.artist, "SUKHA", channel);
+    assert.deepEqual(lookupTerms(song), { track_name: "ATTRACTION", artist_name: "SUKHA" });
+  }
+  const normal = track("abcdefghijk", "Band - Song | Extra", "Label");
+  assert.equal(normal.artist, "Band");
+  assert.equal(normal.title, "Song | Extra");
+  const sameLeft = track("abcdefghijk", "Band - Song", "Band");
+  assert.equal(sameLeft.artist, "Band");
+  assert.equal(sameLeft.title, "Song");
+});
+
+test("multilingual Punjabi vowel signs stay distinct during matching", () => {
+  const hits = [
+    { trackName: "ਮਾਰ", artistName: "Artist", duration: 200, syncedLyrics: "[00:01]Wrong" },
+    { trackName: "ਮੇਰ", artistName: "Artist", duration: 200, syncedLyrics: "[00:01]Right" },
+  ];
+  assert.equal(chooseLyrics(hits, { track_name: "ਮੇਰ", artist_name: "Artist" }, 200), hits[1]);
+});
+
+test("prefixed Lyrical: and parenthesized (Lyrical) titles keep the song title instead of channel", () => {
+  const a = track(
+    "abcdefghijk",
+    "Lyrical: Humme Tumse Hua Hai Pyar | Alka Yagnik | Akshay Kumar",
+    "T-Series Bollywood Classics",
+  );
+  assert.equal(a.title, "Humme Tumse Hua Hai Pyar");
+  assert.equal(a.artist, "Alka Yagnik");
+
+  const b = track(
+    "abcdefghijk",
+    "Official Lyrical: Humme Tumse Hua Hai Pyar | Alka Yagnik",
+    "T-Series Bollywood Classics",
+  );
+  assert.equal(b.title, "Humme Tumse Hua Hai Pyar");
+  assert.equal(b.artist, "Alka Yagnik");
+
+  const c = track(
+    "abcdefghijk",
+    "Humme Tumse Hua Hai Pyar (Lyrical) | Alka Yagnik",
+    "T-Series Bollywood Classics",
+  );
+  assert.equal(c.title, "Humme Tumse Hua Hai Pyar");
+  assert.equal(c.artist, "Alka Yagnik");
+
+  const d = track(
+    "abcdefghijk",
+    "Full Video: Humme Tumse Hua Hai Pyar | Alka Yagnik",
+    "T-Series Bollywood Classics",
+  );
+  assert.equal(d.title, "Humme Tumse Hua Hai Pyar");
+  assert.equal(d.artist, "Alka Yagnik");
+});
+
+test("manual multi-word searches tolerate minor transliteration and trailing typos", async (t) => {
+  const hits = [
+    {
+      trackName: "Humein Tumse Hua Hai Pyar Remix",
+      artistName: "DJ",
+      duration: 361,
+      syncedLyrics: "[00:01]Wrong remix",
+    },
+    {
+      trackName: "Humein Tumse Hua Hai Pyar",
+      artistName: "Alka Yagnik",
+      duration: 190,
+      syncedLyrics: "[00:01]Wrong duration",
+    },
+    {
+      trackName: "Humein Tumse Hua Hai Pyar",
+      artistName: "Alka Yagnik",
+      duration: 361,
+      syncedLyrics: "[00:01]Matched line",
+    },
+  ];
+  t.mock.method(globalThis, "fetch", async () => Response.json(hits));
+  for (const query of ["humme tumse hua hai pyaa", "humme tumse hua hai pyar"]) {
+    const res = await fetchLyrics(
+      { track_name: query, artist_name: "" },
+      361,
+      new AbortController().signal,
+      undefined,
+      { automatic: false },
+    );
+    assert.equal(res?.lines?.[0]?.text, "Matched line", query);
+  }
+});
